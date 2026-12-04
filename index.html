@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANSYS Mesh Rehberi</title>
+<meta name="description" content="ANSYS'te mesh'i sıfırdan öğrenin: eleman türleri, Workbench ayarları, mesh yöntemleri, kalite, yakınsama ve tekillik. Örnekler ANSYS'te çözüldü.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a patient engineer showing a beginner, every claim backed by a real ANSYS run
+   IDEA an FE pre-processor notebook; every chapter opens on a cobalt band with its takeaway, then the real mesh
+   PICTURE the live ANSYS mesh of a plate with a hole, contour-coloured, refined by a slider beside its convergence curve
+   COLOUR white ground, ink #121820, cobalt #1d3fd6 bands, contour red #d42a17 accent, the FE contour scale inside figures
+   TYPE Barlow Semi Condensed 700 for titles, Source Sans 3 for text, JetBrains Mono for APDL
+   LAYOUT title row with lead beside it; mesh figure left, controls, figures and chart right; phone: title, figure, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0f17);--ink:light-dark(#121820,#e7ecf4);--mut:light-dark(#4b5565,#a3adbd);--line:light-dark(#d5dbe5,#283246);--panel:light-dark(#f0f3fd,#121a2b);--kob:light-dark(#1d3fd6,#86a0ff);--band:light-dark(#1d3fd6,#15287f);--red:light-dark(#c8260f,#ff6b57);--ok:light-dark(#0b7a3a,#4fd18a);--warn:light-dark(#a86500,#f2b544);--code:#0e1420;--mesh:light-dark(#1b2230,#05070b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;font-weight:700;line-height:1.08;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,5vw,54px)}
+h2{font-size:clamp(30px,3.6vw,42px)}
+h3{font-size:23px;margin:34px 0 10px}
+p{margin:0 0 14px}
+a{color:var(--kob)}
+code,kbd{font-family:"JetBrains Mono",Consolas,monospace;font-size:.86em;overflow-wrap:anywhere}
+code{background:var(--panel);padding:1px 5px;border-radius:4px}
+.ui{font-weight:600;white-space:nowrap}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.top{display:flex;align-items:center;gap:18px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+.top .ad{flex:none;font-family:"Barlow Semi Condensed",sans-serif;font-weight:700;font-size:20px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:6px;scrollbar-width:thin;min-width:0}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:8px 10px;border-radius:6px;min-height:40px;display:flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--panel);color:var(--kob)}
+@media(min-width:900px){.top{position:sticky;top:0;z-index:5}}
+.hero{padding-top:clamp(24px,3vw,44px)}
+.hero-ust{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px 48px;align-items:end;margin-bottom:26px}
+.hero-ust .lead{font-size:18px;color:var(--mut);margin:0}
+.hero-alt{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-areas:"fig pan" "graf pan";gap:22px 28px;align-items:start}
+.hero-alt>figure{grid-area:fig}.hero-alt>.panel{grid-area:pan}.hero-alt>.hgraf{grid-area:graf}
+.dene{margin:0;padding-left:1.2em;font-size:16px}.dene li{margin-bottom:8px}
+.fig{position:relative;min-height:240px}
+.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.meshkutu{border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+#aFig{aspect-ratio:100/64}
+#aFig.tum{aspect-ratio:2/1}
+.lejant{display:flex;flex-wrap:wrap;gap:0;align-items:stretch;border-top:1px solid var(--line);font-size:13px}
+.lejant span{flex:1 1 0;padding:6px 2px 4px;text-align:center;color:#111;white-space:nowrap;min-width:38px}
+.lejant b{flex:1 0 100%;font-weight:600;padding:6px 10px;color:var(--mut);background:var(--bg)}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mut);margin-top:8px;line-height:1.45}
+.panel{background:var(--panel);border-radius:10px;padding:18px}
+.etiket{font-size:14px;font-weight:600;color:var(--mut);margin:0 0 6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.seg button{font:inherit;font-size:15px;min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button:hover{border-color:var(--kob)}
+.seg button[aria-pressed=true]{background:var(--kob);border-color:var(--kob);color:light-dark(#fff,#0b0f17)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--kob);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--kob);height:44px;margin:0}
+.olcek{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin:-6px 2px 14px}
+.rakam{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.rakam div{background:var(--bg);border-radius:8px;padding:10px 12px}
+.rakam dt{font-size:13px;color:var(--mut)}
+.rakam dd{margin:0;font-family:"Barlow Semi Condensed",sans-serif;font-weight:700;font-size:28px;line-height:1.1;white-space:nowrap}
+.rakam dd small{font-size:16px;font-weight:600;color:var(--mut)}
+.grafik{height:250px}
+svg text{font-family:"Source Sans 3",system-ui,sans-serif;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg .ax{stroke:var(--line);stroke-width:1}
+svg .axl{fill:var(--mut);font-size:13px}
+svg .mline{stroke:var(--mesh);stroke-opacity:.75;stroke-width:.7;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+svg .kenar{fill:none;stroke:var(--ink);stroke-width:1.4;vector-effect:non-scaling-stroke}
+svg .ink{stroke:var(--ink);fill:none}
+svg .inkf{fill:var(--ink)}
+svg .mutf{fill:var(--mut)}
+svg .kob{stroke:var(--kob);fill:none}
+svg .kobf{fill:var(--kob)}
+svg .redf{fill:var(--red)}
+svg .red{stroke:var(--red);fill:none}
+svg .bg{fill:var(--bg)}
+svg .pan{fill:var(--panel)}
+.head{background:var(--band);color:#fff}
+.head .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px 48px;align-items:end}
+.head h2{color:#fff}
+.head p{margin:0;font-size:18px;color:#e8ecff}
+.govde{padding-top:clamp(26px,3.5vw,50px)}
+.metin{max-width:72ch}
+.iki{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 48px;align-items:start;margin-bottom:18px}
+#sekiller .kart svg{height:170px}
+.iki.gen{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.kartlar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px;margin:16px 0}
+.kart{border:1px solid var(--line);border-radius:10px;padding:16px 18px;background:var(--bg)}
+.kart h4{font-family:"Barlow Semi Condensed",sans-serif;font-size:21px;margin:4px 0 8px;line-height:1.15}
+.kart p{font-size:16px}
+.kart .el{font-size:14px;color:var(--mut);margin:0}
+.kart svg{display:block;width:100%;height:auto;margin-bottom:6px}
+.not{border-left:4px solid var(--kob);background:var(--panel);padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0}
+.not.kirmizi{border-left-color:var(--red)}
+.not p:last-child,.not ul:last-child{margin-bottom:0}
+.not strong{display:block;margin-bottom:4px}
+ul,ol{padding-left:1.3em;margin:0 0 14px}
+li{margin-bottom:6px}
+ol.adim{counter-reset:a;list-style:none;padding:0}
+ol.adim>li{counter-increment:a;position:relative;padding-left:46px;margin-bottom:14px}
+ol.adim>li::before{content:counter(a);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--kob);color:light-dark(#fff,#0b0f17);font-weight:700;display:grid;place-items:center;font-size:16px}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:14px;border-bottom:2px solid var(--line)}
+td.s,th.s{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tablo{overflow-x:auto;margin:14px 0 20px}
+pre{overflow-x:auto;background:var(--code);color:#e6ebf3;padding:16px 18px;border-radius:10px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;margin:0}
+pre code{background:none;padding:0;font-size:14px;color:inherit}
+pre .c{color:#8fa3bf}
+.kod{position:relative;margin:14px 0 20px}
+.kopya{position:absolute;top:8px;right:8px;font:600 14px "Source Sans 3",sans-serif;min-height:36px;padding:4px 12px;border-radius:6px;border:1px solid #3a4660;background:#182033;color:#e6ebf3;cursor:pointer}
+.agac{font-size:16px;background:var(--panel);border-radius:10px;padding:14px 18px;margin:0}
+.agac ul{list-style:none;margin:0;padding-left:20px;border-left:1px dashed var(--line)}
+.agac>ul{border:0;padding-left:0}
+.agac li{margin:3px 0;position:relative}
+.agac .bu{font-weight:700;color:var(--kob)}
+.agac small{color:var(--mut);font-size:14px}
+.detay{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:16px 0}
+.detay .bas{background:var(--panel);padding:10px 14px;font-weight:600;font-size:15px;border-bottom:1px solid var(--line)}
+.grup{padding:6px 14px;font-weight:700;font-size:15px;background:light-dark(#e3e8f8,#18223a);border-bottom:1px solid var(--line)}
+.detay details{border-bottom:1px solid var(--line)}
+.detay summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:12px;padding:10px 14px;cursor:pointer;list-style:none;min-height:44px;align-items:center}
+.detay summary::-webkit-details-marker{display:none}
+.detay summary span:first-child::before{content:"+";display:inline-block;width:18px;color:var(--kob);font-weight:700}
+.detay details[open] summary span:first-child::before{content:"\2212"}
+.detay summary span:last-child{color:var(--mut);font-size:15px}
+.detay details>div{padding:4px 14px 14px 32px;font-size:16px}
+.detay details[open]{background:light-dark(#fbfcff,#0f1524)}
+.akis{display:grid;gap:12px;margin:18px 0}
+.soru{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--bg)}
+.soru>p{font-weight:600;margin-bottom:10px}
+.cevap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
+.cevap div{border-radius:8px;padding:10px 12px;font-size:16px;background:var(--panel)}
+.cevap b{display:block;font-size:14px;color:var(--mut)}
+.cevap .son{border:2px solid var(--kob)}
+.spektrum{display:flex;border-radius:8px;overflow:hidden;font-size:13px;margin:8px 0 4px}
+.spektrum span{padding:8px 4px;text-align:center;color:#111;line-height:1.25}
+.spektrum span b{display:block;font-weight:700}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.alan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.alan label{font-size:14px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+.alan input,.alan select,#sozAra{font:inherit;font-size:16px;padding:8px 10px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.sonuc{background:var(--band);color:#fff;border-radius:10px;padding:16px 18px}
+.sonuc dl{margin:0;display:grid;gap:10px}
+.sonuc dt{font-size:14px;color:#d7defc}
+.sonuc dd{margin:0;font-family:"Barlow Semi Condensed",sans-serif;font-size:30px;font-weight:700;line-height:1.1}
+.liste label{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.liste input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--kob)}
+.liste h3{font-size:20px;margin:22px 0 4px}
+.ilerleme{height:10px;background:var(--panel);border-radius:6px;overflow:hidden;margin:6px 0 4px}
+.ilerleme i{display:block;height:100%;background:var(--kob);width:0}
+.quiz{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));align-items:start}
+.q{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.q p.s{font-weight:600}
+.q .sec{display:grid;gap:8px}
+.q button{font:inherit;font-size:16px;text-align:left;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.q button:hover{border-color:var(--kob)}
+.q button.d{border:2px solid var(--ok);background:light-dark(#e9f7ef,#0f2a1b)}
+.q button.y{border:2px solid var(--red);background:light-dark(#fdeceb,#2d1311)}
+.q .ac{margin-top:10px;font-size:16px;display:none}
+.q.cozuldu .ac{display:block}
+.soz{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:4px 28px;margin:14px 0 0}
+.soz div{padding:10px 0;border-bottom:1px solid var(--line)}
+.soz dt{font-weight:700}
+.soz dt i{font-weight:400;color:var(--mut);font-style:normal;font-size:15px}
+.soz dd{margin:2px 0 0;font-size:16px}
+.kucuk{font-size:14px;color:var(--mut)}
+.alt{border-top:1px solid var(--line);font-size:15px;color:var(--mut)}
+.alt p{max-width:90ch}
+.cubuk{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.2em;gap:6px 10px;align-items:center;font-size:15px;margin:10px 0}
+.cubuk .c{height:16px;background:var(--panel);border-radius:4px;overflow:hidden}
+.cubuk .c i{display:block;height:100%;background:var(--kob)}
+.cubuk .c i.r{background:var(--mut)}
+.cubuk span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#kFig{height:118px;min-height:0}
+#biasFig,#polFig{min-height:0}
+.yan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.yan .fig{aspect-ratio:1/1;min-height:0}
+.yan figcaption{margin-top:4px}
+.bfig{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.kartlar.uc{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+.kartlar.uc>figure:last-child{grid-column:1/-1}
+.kartlar.uc3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kart.ozet{background:var(--panel);border-color:transparent}
+@media(min-width:601px){.kartlar.uc3 .genis{grid-column:span 2}}
+@media(max-width:900px){.kartlar.uc3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.hero-ust,.hero-alt,.head .wrap{grid-template-columns:minmax(0,1fr)}.hero-ust{gap:12px}.hero-alt{grid-template-areas:"fig" "pan" "graf"}}
+@media(max-width:780px){.iki,.iki.gen,.calc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){body{font-size:16px}table{font-size:14px}th,td{padding:7px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-size:13px;font-weight:600;color:var(--mut)}.rakam dd{font-size:24px}.alan{grid-template-columns:minmax(0,1fr)}.detay summary{grid-template-columns:minmax(0,1fr)}.detay summary span:last-child{padding-left:18px}.cubuk{grid-template-columns:6.5em minmax(0,1fr) 3.8em}.kartlar.uc3{grid-template-columns:minmax(0,1fr)}.lejant span{flex:1 0 20%;min-width:0}}
+@media(prefers-reduced-motion:no-preference){.ilerleme i{transition:width .3s}}
+</style>
+
+<style id="mhd-brand">
+.mhd-top,.mhd-foot{box-sizing:border-box;margin:0;font:500 13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.01em;background:#121722;color:#e9edf5;-webkit-font-smoothing:antialiased}
+.mhd-top *,.mhd-foot *{box-sizing:border-box}
+.mhd-top{position:relative;z-index:2147483000;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:38px;padding:6px max(4vw,14px);border-bottom:1px solid #2a3142}
+.mhd-top a,.mhd-foot a{color:inherit;text-decoration:none}
+.mhd-top a:hover,.mhd-foot a:hover{text-decoration:underline;text-underline-offset:3px}
+.mhd-top .mhd-hub{display:inline-flex;align-items:center;gap:8px;color:#aab3c5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mhd-top .mhd-hub svg{flex:none}
+.mhd-top .mhd-name{font-weight:650;color:#fff;white-space:nowrap}
+.mhd-foot{position:relative;z-index:2;padding:22px max(4vw,14px);border-top:1px solid #2a3142;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px}
+.mhd-foot .mhd-name{font-weight:650;color:#fff}
+.mhd-foot .mhd-mut{color:#aab3c5}
+@media print{.mhd-top,.mhd-foot{background:none;color:#000;border-color:#999}.mhd-top .mhd-name,.mhd-foot .mhd-name{color:#000}}
+</style>
+</head>
+<body><div class="mhd-top"><a class="mhd-hub" href="https://hanifidikici.github.io/"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.2h-4l-.4 2.7a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg><span>Mühendislik Çalışma Notları</span></a><span class="mhd-name">Muhammet Hanifi Dikici</span></div>
+<header class="top">
+<a class="ad" href="#basla">Mesh rehberi</a>
+<nav class="scroll" aria-label="Bölümler">
+<a href="#nedir">Mesh nedir</a><a href="#eleman">Elemanlar</a><a href="#ilk-mesh">İlk mesh</a><a href="#ayarlar">Genel ayarlar</a><a href="#yontem">Yöntemler</a><a href="#yerel">Yerel kontrol</a><a href="#kalite">Kalite</a><a href="#yakinsama">Yakınsama</a><a href="#tekillik">Tekillik</a><a href="#recete">Analize göre</a><a href="#hatalar">Sorunlar</a><a href="#apdl">APDL</a><a href="#kontrol">Kontrol listesi</a><a href="#sinav">Kendinizi deneyin</a><a href="#sozluk">Sözlük</a>
+</nav>
+</header>
+
+<main>
+<section class="band hero" id="basla">
+<div class="wrap">
+<div class="hero-ust">
+<h1>Sıfırdan ANSYS mesh rehberi</h1>
+<p class="lead">Mesh, ANSYS'in parçayı küçük elemanlara bölerek hesap yaptığı ağdır ve sonucun doğru çıkıp çıkmayacağı büyük ölçüde ona bağlıdır. Aşağıdaki levhada kaydırıcıyı sağa çekin: delik çevresindeki elemanlar küçüldükçe gerilme el hesabındaki 314 MPa'ya yaklaşır. Sayfadaki bütün sayılar ANSYS MAPDL 2022 R1'de çözülmüş gerçek modellerden geliyor.</p>
+</div>
+<div class="hero-alt">
+<figure>
+<div class="meshkutu">
+<div class="fig" id="aFig" role="img" aria-label="Delikli levhanın ANSYS mesh'i, x yönündeki gerilmeye göre renklendirilmiş"></div>
+<div class="lejant" id="aLej"></div>
+</div>
+<figcaption>Çekmeye zorlanan delikli çelik levha: 400 × 200 mm, delik çapı 40 mm, kalınlık 10 mm, uçlarda 100 MPa çekme. Renk x yönündeki gerilmeyi (SX) gösterir. Simetri sayesinde yalnız çeyreği çözüldü, görüntü aynalanarak tamamlandı.</figcaption>
+</figure>
+<div class="panel">
+<p class="etiket" id="aTurE">Eleman türü</p>
+<div class="seg" id="aTur" role="group" aria-labelledby="aTurE"></div>
+<label class="etiket" for="aH">Delik kenarındaki eleman boyu: <span id="aHd">4 mm</span></label>
+<input type="range" id="aH" min="0" max="5" step="1" value="2">
+<div class="olcek"><span>16 mm, kaba</span><span>0,5 mm, ince</span></div>
+<p class="etiket" id="aGorE">Görünüm</p>
+<div class="seg" id="aGor" role="group" aria-labelledby="aGorE"><button type="button" data-v="yakin" aria-pressed="true">Delik çevresi</button><button type="button" data-v="tum" aria-pressed="false">Bütün levha</button></div>
+<dl class="rakam">
+<div><dt>Eleman sayısı</dt><dd id="aNe">-</dd></div>
+<div><dt>Düğüm sayısı</dt><dd id="aNn">-</dd></div>
+<div><dt>Delik kenarında SX</dt><dd id="aSx">-</dd></div>
+<div><dt>El hesabına göre fark</dt><dd id="aFark">-</dd></div>
+</dl>
+<p class="etiket">Denemeniz için</p>
+<ol class="dene">
+<li>Q8 seçiliyken kaydırıcıyı en sola alın. 72 elemanla gerilme 294,8 MPa çıkıyor, yani %6 düşük. 2 mm'de 314,4 MPa'ya ulaşıyor, daha sonra neredeyse değişmiyor.</li>
+<li>T3'e geçin. Aynı 4 mm'de lineer üçgen 274,6 MPa buluyor. 0,5 mm'de 1.202 elemanla bile Q8'in 162 elemanla bulduğu değere yetişemiyor.</li>
+<li>Q4'e geçin. Lineer dörtgen 2 mm'de 318,0, 1 mm'de 321,2 MPa buluyor, 0,5 mm'de 319,7'ye geri iniyor. Sonuç her zaman alttan ve düzgün yaklaşmaz, bu yüzden karar birkaç mesh'in eğilimine bakılarak verilir.</li>
+</ol>
+</div>
+<div class="hgraf">
+<p class="etiket">Delik kenarındaki gerilme, düğüm sayısına göre</p>
+<div class="fig grafik" id="aGraf" role="img" aria-label="Dört eleman türü için delik kenarı gerilmesinin düğüm sayısıyla değişimi"></div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="nedir">
+<div class="band head"><div class="wrap"><h2>Mesh nedir, neden gerekir?</h2><p>ANSYS parçanın tamamını tek bir formülle çözemez. Onu basit şekilli elemanlara böler, elemanların köşelerindeki düğümlerde hesap yapar, aradaki değerleri bu düğümlerden türetir.</p></div></div>
+<div class="band govde"><div class="wrap">
+<div class="iki gen">
+<div class="metin">
+<p>Bir parçanın yük altında nasıl şekil değiştirdiğini anlatan denklemler sürekli bir cisim için yazılır. Delikli, radyuslu, kaburgalı gerçek bir parçada bu denklemleri kâğıt kalemle çözmek çoğu zaman mümkün değildir. Sonlu elemanlar yöntemi bu yüzden işi küçük parçalara böler. Her parçanın şekli basittir (üçgen, dörtgen, dört yüzlü, altı yüzlü) ve basit bir şeklin davranışı formülle bilinir.</p>
+<p>Bu küçük parçalara <em>eleman</em>, elemanların köşelerindeki noktalara <em>düğüm</em> denir. Bütün elemanların oluşturduğu ağın adı mesh'tir; Türkçe kaynaklarda "ağ" diye de geçer. Çözücü bilinmeyenleri yalnız düğümlerde hesaplar. Yapısal analizde bu bilinmeyen, düğümün yer değiştirmesidir ve 3B katı modelde her düğümde üç tane vardır (x, y ve z yönünde). Bunlara serbestlik derecesi denir. Eleman içindeki değerler düğüm değerlerinden ara değer olarak bulunur, gerilme de yer değiştirmenin türevinden hesaplanır.</p>
+<p>Buradan mesh'le ilgili iki temel gerçek çıkar. Sonuç her zaman yaklaşıktır ve eleman küçüldükçe gerçeğe yaklaşır. Gerilme yer değiştirmeden türetildiği için ondan daha yavaş doğrulaşır, bu yüzden kaba bir mesh sehimi iyi bulurken gerilmeyi kaçırabilir.</p>
+</div>
+<figure>
+<div class="kartlar uc" id="ucPanel"></div>
+<figcaption>Aynı levhanın çeyreği üç aşamada: CAD geometrisi, 162 kuadratik elemanlı mesh (noktalar köşe düğümleri) ve düğümlerde hesaplanan sonuçtan çizilen gerilme dağılımı.</figcaption>
+</figure>
+</div>
+
+<h3>Benzetme: daireyi doğru parçalarıyla çizmek</h3>
+<div class="iki">
+<div class="metin">
+<p>Bir daireyi altı doğru parçasıyla çizerseniz altıgen olur ve çevresi gerçek çevreden %4,5 kısa çıkar. Kenar sayısını iki katına çıkardıkça hata kabaca dörtte birine iner. Mesh de gerilme dağılımını parça parça basit fonksiyonlarla çizer; eleman küçüldükçe hata benzer şekilde hızla azalır.</p>
+<p>Benzetmenin öğrettiği bir şey daha var: hata en çok eğriliğin, yani değişimin büyük olduğu yerde doğar. Mesh'te de gerilmenin hızlı değiştiği yer (delik kenarı, radyus, temas bölgesi) en çok elemana ihtiyaç duyan yerdir.</p>
+</div>
+<div class="panel">
+<label class="etiket" for="polN">Kenar sayısı: <span id="polNd">6</span></label>
+<input type="range" id="polN" min="3" max="48" value="6">
+<div class="fig" id="polFig" style="height:200px" role="img" aria-label="Çokgenle yaklaşık çizilen daire"></div>
+<p class="kucuk" id="polHata" style="margin:6px 0 0"></p>
+</div>
+</div>
+
+<h3>Neden her yeri en ince yapmıyoruz?</h3>
+<div class="iki">
+<p>Eleman boyunu yarıya indirmek 2B modelde eleman sayısını yaklaşık 4 katına, 3B modelde yaklaşık 8 katına çıkarır. Çözüm süresi ve bellek ihtiyacı bundan da hızlı büyüyebilir. Yani bütün modeli bir kez inceltmek 10 dakikalık bir çözümü saatlere çıkarabilir, öğrenci sürümünde ise model boyutu sınırına takılırsınız.</p>
+<p>İyi bir mesh bu yüzden her yerde ince değildir. Sonucun hızlı değiştiği yerde ince, geri kalanında kabadır. Yukarıdaki levhada <span class="ui">Bütün levha</span> görünümüne geçin: delik çevresinde 0,5 mm olan elemanlar levhanın ucunda 16 mm'ye kadar büyüyor.</p>
+</div>
+<div class="kartlar">
+<div class="kart"><h4>Geometriyi doğru temsil eder</h4><p>Delik daire gibi, radyus eğri gibi görünür. İnce bir duvar kalınlığı boyunca yeterli elemana sahiptir.</p></div>
+<div class="kart"><h4>Değişimin hızlı olduğu yerde incedir</h4><p>Delik ve radyus kenarı, temas yüzü, yük bölgesi. Gerilmenin okunacağı yer en ince yerdir.</p></div>
+<div class="kart"><h4>Elemanları düzgün şekillidir</h4><p>Çok uzamış, basık ya da çarpık eleman yanlış sonuç üretir. Kalite bölümünde ölçütleri var.</p></div>
+<div class="kart"><h4>Makul sürede çözülür</h4><p>Sonuç ihtiyacınızdan daha ince bir mesh yalnız zaman kaybettirir. Yakınsama çalışması nerede durulacağını söyler.</p></div>
+</div>
+</div></div>
+</section>
+
+<section id="eleman">
+<div class="band head"><div class="wrap"><h2>Eleman seçimi: boyut, şekil ve sıra</h2><p>İnce cidara kabuk, uzun profile kiriş, kalan her şeye katı eleman. Gerilme okuyacaksanız kuadratik eleman kullanın; lineer üçgen ve lineer tetrahedron eğilmede aşırı rijittir.</p></div></div>
+<div class="band govde"><div class="wrap">
+<h3 style="margin-top:0">Parçanız nasıl bir şey: kiriş, kabuk ya da katı</h3>
+<p class="metin">ANSYS'te gövdenin türü geometriden gelir: çizgi gövdesi (line body) kiriş, yüzey gövdesi (surface body) kabuk, katı gövde (solid body) katı elemanla mesh'lenir. Doğru türü seçmek eleman sayısını yüzlerce kat değiştirebilir.</p>
+<div class="kartlar">
+<div class="kart"><svg id="gvKiris" viewBox="0 0 300 150" role="img" aria-label="Kiriş elemanlarıyla modellenmiş çerçeve"></svg><h4>Kiriş (1B)</h4><p>Boyu kesit ölçüsünün kabaca 10 katından uzun profiller: çerçeve, kafes, şasi, boru hattı. Her eleman bir çizgidir; kesit (I profil, kutu, boru) özellik olarak verilir. Binlerce katı elemanın işini onlarca kiriş elemanı görür, ama bağlantı noktasındaki yerel gerilmeyi göstermez.</p><p class="el">BEAM188, BEAM189</p></div>
+<div class="kart"><svg id="gvKabuk" viewBox="0 0 300 150" role="img" aria-label="Kabuk elemanlarıyla modellenmiş ince levha"></svg><h4>Kabuk (2B yüzey)</h4><p>Kalınlığı öteki boyutlarının kabaca onda birinden küçük parçalar: sac, tank, ince cidarlı kap, panel. Model orta yüzeydir, kalınlık özellik olarak girilir. Kabuk eleman eğilmeyi kendi formülünde taşır, kalınlık boyunca eleman dizmeniz gerekmez. SpaceClaim'de katı gövdeden <span class="ui">Midsurface</span> ile elde edilir.</p><p class="el">SHELL181, SHELL281</p></div>
+<div class="kart"><svg id="gvKati" viewBox="0 0 300 150" role="img" aria-label="Katı elemanlarla modellenmiş blok"></svg><h4>Katı (3B)</h4><p>Kalın, tıknaz ya da karmaşık parçalar: döküm gövde, braket, flanş, mil. Her yön gerçek ölçüsüyle modellenir. En genel ama en pahalı seçenektir. İnce bir bölgesi varsa orada kalınlık boyunca yeterli eleman ister.</p><p class="el">SOLID187, SOLID186, SOLID185</p></div>
+</div>
+<p class="kucuk metin">"10 katı" ve "onda biri" kesin sınır değil, başlangıç kuralıdır. Kesiti boyunca değişmeyen uzun parçalar (boru, baraj kesiti) ya da eksene göre simetrik parçalar (mil, basınçlı kap) 2B modelle bir dilim olarak da çözülebilir. Workbench'te Geometry hücresinin özelliklerinde <span class="ui">Analysis Type: 2D</span> seçilir, Mechanical'da gövdenin <span class="ui">2D Behavior</span> ayarından düzlem gerilme, düzlem gerinim ya da eksenel simetri belirlenir.</p>
+
+<h3>Eleman şekilleri</h3>
+<div class="kartlar uc3" id="sekiller"></div>
+
+<h3>Lineer mi, kuadratik mi?</h3>
+<div class="iki">
+<div class="metin">
+<p>Lineer elemanda yalnız köşe düğümleri vardır. Eleman içinde yer değiştirme doğrusal değişir ve şekil değiştirdiğinde kenarları düz kalır. Kuadratik elemanda her kenarın ortasında bir düğüm daha bulunur. Yer değiştirme parabolik değişir, kenar eğilebilir ve eğri yüzeyleri daha iyi izler.</p>
+<p>Kenarı düz kalan bir eleman saf eğilmeyi taklit edemez. Eğilmesi gerekirken bir de kayma şekil değiştirmesi gösterir; gerçekte olmayan bu kayma elemanı fazla rijit yapar. Bu kusurun adı <em>kayma kilitlenmesi</em>dir (shear locking). Lineer üçgen ve lineer tetrahedronda eleman içindeki gerinim tamamen sabit olduğu için durum daha da kötüdür.</p>
+</div>
+<figure><svg id="kilit" viewBox="0 0 520 210" style="width:100%;height:auto" role="img" aria-label="Saf eğilmede lineer elemanın kenarları düz kalır, kuadratik elemanın kenarları eğrilir"></svg><figcaption>Saf eğilme. Soldaki lineer eleman eğilemez, yamuğa dönüşür ve köşelerinde sahte kayma oluşur. Sağdaki kuadratik elemanın kenar ortası düğümü kenarın eğrilmesine izin verir.</figcaption></figure>
+</div>
+
+<h3>Deney: kalınlık boyunca kaç eleman, hangi eleman?</h3>
+<p class="metin">100 mm boyunda, 10 mm yüksekliğinde bir kiriş sol ucundan ankastre, sağ ucundan 100 N ile yüklendi ve beş farklı elemanla, kalınlık boyunca 1, 2, 4 ve 8 elemanla çözüldü. Elemanlar karedir; kalınlık boyunca 4 eleman varsa boy boyunca 40 eleman vardır. Doğru uç sehim 1,916 mm (en ince kuadratik mesh; Timoshenko kiriş teorisi 1,920 mm verir), kirişin ortasında üst yüzeydeki eğilme gerilmesi teoride 300 MPa'dır.</p>
+<div class="iki">
+<div class="panel">
+<p class="etiket" id="kTurE">Eleman</p>
+<div class="seg" id="kTur" role="group" aria-labelledby="kTurE"></div>
+<p class="etiket" id="kNE">Kalınlık boyunca eleman sayısı</p>
+<div class="seg" id="kN" role="group" aria-labelledby="kNE"></div>
+<div class="fig bfig" id="kFig" role="img" aria-label="Seçilen kiriş mesh'i"></div>
+<div class="cubuk"><span>Doğru uç sehim</span><span class="c"><i class="r" style="width:100%"></i></span><span>1,916</span></div>
+<div class="cubuk"><span>Bu mesh</span><span class="c"><i id="kBar"></i></span><span id="kUy">-</span></div>
+<div class="cubuk"><span>Ortada gerilme</span><span class="c"><i id="kBar2"></i></span><span id="kSx">-</span></div>
+<p class="kucuk" style="margin:0">Sehim mm, gerilme MPa (doğrusu 300).</p>
+</div>
+<figure><p class="etiket">Bulunan uç sehim, doğru değerin yüzdesi</p><div class="fig" id="kGraf" style="height:370px" role="img" aria-label="Kalınlık boyunca eleman sayısına göre beş eleman türünün sehim doğruluğu"></div><figcaption>Kirişin sonuçları ANSYS MAPDL ile; Q4 ve T3 lineer (PLANE182), Q8 ve T6 kuadratik (PLANE183), Q4E zenginleştirilmiş gerinimli lineer dörtgen (PLANE182, KEYOPT(1)=2).</figcaption></figure>
+</div>
+<p class="metin">Kalınlık boyunca tek eleman varken lineer üçgen doğru sehimin %23'ünü, lineer dörtgen %67'sini buluyor. Kirişin ortasındaki gerilme lineer üçgende 300 yerine 27 MPa çıkıyor. Kuadratik dörtgen ve üçgen tek elemanla bile %99'u buluyor. Zenginleştirilmiş gerinim (enhanced strain) formülüyle çalışan lineer dörtgen de kilitlenmiyor; bu formül MAPDL'de PLANE182 ve SOLID185 için KEYOPT(1)=2 ile seçilir.</p>
+<div class="not">
+<strong>Buradan çıkan kurallar</strong>
+<ul>
+<li>Gerilme raporlayacağınız katı modelde lineer tetrahedron kullanmayın. 10 düğümlü kuadratik tetrahedron (SOLID187) güvenli seçimdir ve Mechanical katı gövdelerde varsayılan olarak onu kullanır.</li>
+<li>Eğilme taşıyan ince bir bölgede kalınlık boyunca en az 2-3 kuadratik eleman olsun. Bu çok fazla eleman gerektiriyorsa kabuk eleman düşünün.</li>
+<li>Lineer elemanın yeri de var: explicit dinamik (çarpma, düşme), CFD ve çok büyük modeller. Bu durumlarda doğruluk eleman sayısıyla telafi edilir.</li>
+</ul>
+</div>
+
+<h3>ANSYS'in kullandığı eleman adları</h3>
+<p class="metin">Mechanical bu seçimi sizin yerinize yapar. Çözücüye gönderilen <code>ds.dat</code> dosyasındaki <code>ET</code> komutlarında hangi elemanın kullanıldığını görebilirsiniz.</p>
+<div class="tablo">
+<table class="stack">
+<thead><tr><th>Eleman</th><th>Ne</th><th>Nerede çıkar</th></tr></thead>
+<tbody>
+<tr><td data-l="Eleman"><b>SOLID187</b></td><td data-l="Ne">10 düğümlü kuadratik tetrahedron</td><td data-l="Nerede">Tetrahedron mesh'in varsayılanı</td></tr>
+<tr><td data-l="Eleman"><b>SOLID186</b></td><td data-l="Ne">20 düğümlü kuadratik hexahedron (wedge ve piramit biçimleri de var)</td><td data-l="Nerede">Sweep, MultiZone, Hex Dominant</td></tr>
+<tr><td data-l="Eleman"><b>SOLID185</b></td><td data-l="Ne">8 düğümlü lineer hexahedron</td><td data-l="Nerede">Element Order: Linear seçilince</td></tr>
+<tr><td data-l="Eleman"><b>SHELL181</b></td><td data-l="Ne">4 düğümlü kabuk</td><td data-l="Nerede">Yüzey gövdeleri (lineer)</td></tr>
+<tr><td data-l="Eleman"><b>SHELL281</b></td><td data-l="Ne">8 düğümlü kabuk</td><td data-l="Nerede">Yüzey gövdeleri, Element Order: Quadratic</td></tr>
+<tr><td data-l="Eleman"><b>BEAM188, BEAM189</b></td><td data-l="Ne">Lineer ve kuadratik kiriş</td><td data-l="Nerede">Çizgi gövdeleri</td></tr>
+<tr><td data-l="Eleman"><b>PLANE182, PLANE183</b></td><td data-l="Ne">2B lineer ve kuadratik eleman</td><td data-l="Nerede">2B analiz: düzlem gerilme, düzlem gerinim, eksenel simetri</td></tr>
+<tr><td data-l="Eleman"><b>CONTA174, TARGE170</b></td><td data-l="Ne">Yüzey-yüzey kontak çifti</td><td data-l="Nerede">Connections altındaki kontak bölgeleri</td></tr>
+<tr><td data-l="Eleman"><b>SOLID87, SOLID90</b></td><td data-l="Ne">10 düğümlü tetrahedron ve 20 düğümlü hexahedron, termal</td><td data-l="Nerede">Termal analiz</td></tr>
+</tbody>
+</table>
+</div>
+</div></div>
+</section>
+
+<section id="ilk-mesh">
+<div class="band head"><div class="wrap"><h2>Workbench'te ilk mesh, adım adım</h2><p>Varsayılan ayarlarla bir kez mesh oluşturun, sayılara ve görüntüye bakın, sonra yalnız gereken yerlere ayar ekleyin. Ayarlarla baştan boğuşmak çoğu zaman gereksizdir.</p></div></div>
+<div class="band govde"><div class="wrap">
+<div class="iki gen">
+<ol class="adim metin">
+<li>Workbench'te soldaki Toolbox'tan <span class="ui">Static Structural</span> sistemini proje şemasına sürükleyin.</li>
+<li><span class="ui">Geometry</span> hücresine sağ tıklayın ve <span class="ui">Import Geometry</span> ile STEP, Parasolid ya da başka bir CAD dosyası seçin. Geometriyi SpaceClaim ya da DesignModeler'da da çizebilirsiniz.</li>
+<li><span class="ui">Model</span> hücresine çift tıklayın. Mechanical açılır ve solda Outline ağacı görünür.</li>
+<li>Ağaçta <span class="ui">Mesh</span> satırını seçin. Sol alttaki <span class="ui">Details of "Mesh"</span> penceresinde genel ayarlar durur. İlk denemede hiçbirini değiştirmeyin.</li>
+<li>Mesh'e sağ tıklayıp <span class="ui">Generate Mesh</span> deyin; üstteki Mesh sekmesinde aynı düğme var. Parçanın büyüklüğüne göre birkaç saniye ile birkaç dakika sürer.</li>
+<li>Details içindeki <span class="ui">Statistics</span> bölümünü açın. <span class="ui">Nodes</span> ve <span class="ui">Elements</span> sayıları buradadır; model boyutunu ve öğrenci sürümünün sınırını buradan izlersiniz.</li>
+<li>Mesh'e yakından bakın. Delikler, radyuslar ve temas yüzleri kaç elemanla temsil edilmiş? Eğri bir yüzey köşeli görünüyorsa orası kabadır. <span class="ui">Quality</span> bölümünde <span class="ui">Mesh Metric: Element Quality</span> seçip histograma bakın.</li>
+<li>Gereken yerlere yerel ayar ekleyin: Mesh'e sağ tıklayın, <span class="ui">Insert</span> menüsünden <span class="ui">Sizing</span>, <span class="ui">Method</span> ya da <span class="ui">Face Meshing</span> seçin. Yeniden Generate Mesh deyin.</li>
+<li>Çözün. Sonra sonucu okuduğunuz bölgeyi inceltip yeniden çözün ve sonuç değişmeyi bırakana kadar sürdürün.</li>
+</ol>
+<div>
+<p class="etiket">Mechanical'daki Outline ağacı</p>
+<div class="agac"><ul>
+<li>Project
+<ul><li>Model
+<ul>
+<li>Geometry <small>gövdeler, kalınlık, malzeme</small></li>
+<li>Coordinate Systems <small>Sphere of Influence için</small></li>
+<li>Connections <small>kontaklar</small></li>
+<li><b class="bu">Mesh</b> <small>genel ayarlar</small>
+<ul>
+<li>Method <small>gövdeye yöntem</small></li>
+<li>Sizing <small>gövde, yüz, kenar, nokta</small></li>
+<li>Face Meshing <small>düzenli dörtgen</small></li>
+<li>Contact Sizing, Refinement, Inflation, Pinch, Match Control</li>
+</ul></li>
+<li>Named Selections <small>tekrar kullanılan seçimler</small></li>
+<li>Static Structural
+<ul><li>Analysis Settings</li><li>Solution</li></ul></li>
+</ul></li></ul></li>
+</ul></div>
+<div class="not" style="margin-top:16px">
+<strong>Named Selection alışkanlığı</strong>
+<p>Delik yüzü, temas yüzü gibi sık seçtiğiniz yerleri Named Selection yapın. Aynı seçimi hem mesh ayarında hem yükte kullanırsınız ve modeli açan başka biri neyin nerede olduğunu hemen görür.</p>
+</div>
+<div class="not">
+<strong>CFD'de ayrı Mesh sistemi</strong>
+<p>Fluent ile akış çözecekseniz Toolbox'taki <span class="ui">Mesh</span> bileşeni tek başına bir sistem olarak kullanılır ve çıktısı Fluent'e bağlanır. Ayarların çoğu aynıdır, Physics Preference CFD olur.</p>
+</div>
+</div>
+</div>
+</div></div>
+</section>
+
+<section id="ayarlar">
+<div class="band head"><div class="wrap"><h2>Genel ayarlar: Details of "Mesh" penceresi</h2><p>Önce Element Size ve Resolution ile oynayın, gerisini varsayılanda bırakın. Bir satıra tıklayınca ne işe yaradığı ve ne zaman değiştirileceği açılır.</p></div></div>
+<div class="band govde"><div class="wrap">
+<div class="iki gen">
+<div class="detay" id="detay"><div class="bas">Details of "Mesh"</div></div>
+<div class="metin">
+<div class="not">
+<strong>Sürüm notu</strong>
+<p>Satırlar ANSYS Mechanical 2022 R1'e göre. 2019 civarından önceki sürümlerde <span class="ui">Relevance</span>, <span class="ui">Relevance Center</span> ve <span class="ui">Size Function</span> adlı ayarlar vardı. Yeni sürümlerde bunların yerini Resolution, Use Adaptive Sizing, Capture Curvature ve Capture Proximity aldı. Eski videolarda bu adları görürseniz şaşırmayın.</p>
+</div>
+<h3 style="margin-top:8px">Hangi ayara ne zaman dokunulur?</h3>
+<ul>
+<li>Model genel olarak kaba ya da çok ince ise: <span class="ui">Element Size</span>. Ya da hızlı bir deneme için <span class="ui">Resolution</span>.</li>
+<li>Delik, radyus gibi eğri yerler köşeli görünüyorsa: <span class="ui">Span Angle Center: Fine</span> ya da adaptive sizing kapalıyken <span class="ui">Capture Curvature</span>. Daha iyisi o yüzeye yerel Sizing.</li>
+<li>İnce duvarlarda kalınlık boyunca eleman yoksa: <span class="ui">Capture Proximity</span> ya da gövdeye sweep.</li>
+<li>Montajda küçük parçalar kaba kalıyorsa: <span class="ui">Initial Size Seed: Part</span>.</li>
+<li>Büyük şekil değiştirme ve plastisite varsa: <span class="ui">Physics Preference: Nonlinear Mechanical</span> ya da <span class="ui">Error Limits: Aggressive Mechanical</span>.</li>
+<li>CFD'de duvar yakınını çözmek için: <span class="ui">Inflation</span>.</li>
+</ul>
+<p>Element Size değerini nasıl seçeceğinizi bilmiyorsanız şöyle başlayın: sonucu okuyacağınız en küçük önemli detayın (delik yarıçapı, radyus, cidar kalınlığı) üçte biri ile beşte biri arası, ama bunu yalnız o bölgeye yerel ayar olarak verin. Modelin geneli birkaç kat daha kaba kalabilir.</p>
+<figure style="margin-top:20px"><svg id="ayarSekil" viewBox="0 0 520 280" style="width:100%;height:auto" role="img" aria-label="Span Angle Center ve Capture Proximity ayarlarının mesh'e etkisi"></svg><figcaption>Şematik çizim. Üstte bir delik çevresi: Fine seçilince eğri kenar daha çok elemanla izlenir, kesikli kırmızı çizgi gerçek deliktir. Altta ince bir duvarın kesiti: Capture Proximity kapalıyken kalınlık boyunca tek eleman kalabilir, açıkken Num Cells Across Gap kadar (burada 3) eleman yerleşir.</figcaption></figure>
+</div>
+</div>
+</div></div>
+</section>
+
+<section id="yontem">
+<div class="band head"><div class="wrap"><h2>Mesh yöntemi: tetrahedron, sweep, MultiZone</h2><p>Karmaşık parçada kuadratik tetrahedron güvenli varsayılandır. Parça bir kesitin bir yol boyunca sürüklenmesiyle oluşmuşsa sweep ile daha az ve daha düzgün eleman alırsınız.</p></div></div>
+<div class="band govde"><div class="wrap">
+<p class="metin">Yöntem gövde bazında seçilir: Mesh'e sağ tıklayın, <span class="ui">Insert</span>, <span class="ui">Method</span>; gövdeyi seçip <span class="ui">Method</span> satırından birini işaretleyin. Bir montajda her gövdeye ayrı yöntem verebilirsiniz. Karar için şu soruları sırayla sorun:</p>
+<div class="akis">
+<div class="soru"><p>Gövdenin kalınlığı öteki boyutlarının onda birinden küçük mü?</p><div class="cevap"><div class="son"><b>Evet</b>Kabuk eleman düşünün. SpaceClaim'de Midsurface ile yüzey gövdesine çevirin; Quadrilateral Dominant ile mesh'leyin.</div><div><b>Hayır</b>Sonraki soruya geçin.</div></div></div>
+<div class="soru"><p>Mesh'e sağ tıklayıp <span class="ui">Show, Sweepable Bodies</span> dediğinizde gövde vurgulanıyor mu?</p><div class="cevap"><div class="son"><b>Evet</b>Sweep kullanın. Hex ve wedge elemanlarla daha az eleman, daha iyi kalite alırsınız.</div><div><b>Hayır</b>Sonraki soruya geçin.</div></div></div>
+<div class="soru"><p>Gövdeyi birkaç düzlemle bölerseniz parçaları tek tek sweep edilebilir hale geliyor mu?</p><div class="cevap"><div class="son"><b>Evet</b>SpaceClaim'de bölün, parçaları Share Topology ile birleştirin, her birine Sweep verin. Ya da bölmeden MultiZone deneyin.</div><div><b>Hayır</b>Sonraki soruya geçin.</div></div></div>
+<div class="soru"><p>Geometri temiz mi? Kıymık yüz, çok kısa kenar, küçük boşluk yok mu?</p><div class="cevap"><div class="son"><b>Evet</b>Tetrahedrons, Patch Conforming, kuadratik eleman. Kritik bölgeye yerel Sizing.</div><div class="son"><b>Hayır</b>Önce Virtual Topology ya da SpaceClaim ile temizleyin. Olmuyorsa Tetrahedrons, Patch Independent.</div></div></div>
+</div>
+
+<div class="kartlar uc3" id="yontemler">
+<div class="kart"><svg id="ymTet" viewBox="0 0 300 170" role="img" aria-label="Tetrahedron mesh'li blok"></svg><h4>Tetrahedrons, Patch Conforming</h4><p>Önce bütün yüzeyleri üçgenlerle kaplar, sonra hacmi doldurur. Her yüzü ve kenarı korur, en küçük detay da elemanla izlenir. Temiz CAD için doğru seçimdir. Bunun bedeli de var: gereksiz küçük bir pah bile yüzlerce küçük eleman doğurabilir.</p></div>
+<div class="kart"><svg id="ymPI" viewBox="0 0 300 170" role="img" aria-label="Patch Conforming ve Patch Independent karşılaştırması"></svg><h4>Tetrahedrons, Patch Independent</h4><p>Önce hacmi doldurur, yüzeyleri sonra yerleştirir. Defeature boyutundan küçük kenar ve yüzleri yok sayabildiği için kirli CAD'de (kıymık yüz, kısa kenar) iş görür. Yük, mesnet ya da Named Selection verilen sınırlar korunur. Çizimde ince kıymık yüz soldaki yöntemde minik elemanlar doğuruyor, sağdakinde yok sayılıyor.</p></div>
+<div class="kart"><svg id="ymSweep" viewBox="0 0 300 170" role="img" aria-label="Sweep ile mesh'lenmiş silindir"></svg><h4>Sweep</h4><p>Kaynak yüzü dörtgenlerle mesh'ler, sonra bu deseni gövde boyunca hedef yüze kadar katman katman kopyalar. Sonuç hex ve wedge elemanlardır. Şartı, gövde boyunca kesit topolojisinin değişmemesidir: mil, boru, profil, ekstrüzyon, döndürülmüş gövde. <span class="ui">Sweep Num Divs</span> katman sayısını, <span class="ui">Src/Trg Selection</span> kaynak ve hedef yüzü belirler.</p></div>
+<div class="kart"><svg id="ymMZ" viewBox="0 0 300 170" role="img" aria-label="MultiZone ile bölgelere ayrılmış hex mesh"></svg><h4>MultiZone</h4><p>Gövdeyi kendisi sweep edilebilir bölgelere ayırır ve bu bölgelere hex atar. Bölünemeyen kısmı <span class="ui">Free Mesh Type</span> ayarındaki elemanla doldurur. Geometriyi elle bölmeden hex mesh almanın yoludur, ama karmaşık gövdede başarısız olabilir.</p></div>
+<div class="kart"><svg id="ymHD" viewBox="0 0 300 170" role="img" aria-label="Hex dominant mesh"></svg><h4>Hex Dominant</h4><p>Yüzeyi dörtgenlerle kaplar, içini çoğunlukla hex ile doldurur; geçişlerde piramit ve tetrahedron kalır. Büyük, tıknaz hacimlerde eleman sayısını düşürür. İnce ve eğilme taşıyan bölgelerde kalitesi düşebilir, sonucu histogramla kontrol edin.</p></div>
+<div class="kart"><svg id="ymYuzey" viewBox="0 0 300 170" role="img" aria-label="Yüzey gövdesinde dörtgen ağırlıklı mesh"></svg><h4>Yüzey gövdeleri</h4><p><span class="ui">Quadrilateral Dominant</span> (varsayılan) çoğunlukla dörtgen atar, <span class="ui">Triangles</span> yalnız üçgen, <span class="ui">MultiZone Quad/Tri</span> düzenli dörtgen arar. Kabukta da lineer üçgen aşırı rijittir; dörtgeni tercih edin.</p></div>
+</div>
+<p class="metin"><span class="ui">Automatic</span> (varsayılan) yöntem sweep edilebilir gövdeleri sweep eder, kalanlara Patch Conforming tetrahedron atar. Başlangıç için yeterlidir; sonucu beğenmezseniz gövdeye özel yöntem verin.</p>
+
+<h3>Çok gövdeli parçalar: Share Topology ya da kontak</h3>
+<div class="iki">
+<div class="metin">
+<p>Bir parça birkaç gövdeden oluşuyorsa gövdeler ortak yüzlerinde aynı düğümleri paylaşabilir. Buna uyumlu (conformal) mesh denir ve gövdeler kaynaklı gibi birlikte çalışır. SpaceClaim'de Workbench sekmesindeki <span class="ui">Share</span>, DesignModeler'da <span class="ui">Form New Part</span> bunu sağlar.</p>
+<p>Paylaşılmayan gövdeler arasında Mechanical kontak kurar, varsayılan olarak bonded (yapışık). Paylaşılan topoloji kontaktan daha basit ve daha doğrudur. Ama gövdeler arasında kayma, ayrılma ya da sürtünme gibi bir davranış istiyorsanız kontak gerekir. Gövdeleri elle bölüp sweep etmek istediğinizde de Share Topology kullanılır; aksi halde bölünmüş parçalar birbirine bağlanmaz.</p>
+</div>
+<figure><svg id="share" viewBox="0 0 520 200" style="width:100%;height:auto" role="img" aria-label="Ortak düğümlü uyumlu mesh ve kontaklı uyumsuz mesh"></svg><figcaption>Solda ortak yüzde düğümler ortak, sağda iki gövdenin düğümleri ayrı ve aralarında kontak tanımı gerekiyor.</figcaption></figure>
+</div>
+</div></div>
+</section>
+
+<section id="yerel">
+<div class="band head"><div class="wrap"><h2>Yerel kontroller: inceltmeyi gereken yere yapın</h2><p>Genel boyutu kaba tutun, sonucu okuyacağınız yüze, kenara ya da noktaya Sizing verin. Bütün modeli inceltmek en pahalı çözümdür.</p></div></div>
+<div class="band govde"><div class="wrap">
+<div class="iki gen">
+<div class="metin">
+<h3 style="margin-top:0">Sizing</h3>
+<p>Mesh'e sağ tıklayın, <span class="ui">Insert, Sizing</span>. Kapsam olarak gövde, yüz, kenar ya da nokta seçebilirsiniz.</p>
+<ul>
+<li><span class="ui">Element Size</span>: seçilen yerde eleman boyu en fazla bu kadar olur. Delikli levhada delik yüzüne 1 mm, levhaya genel 8 mm gibi.</li>
+<li><span class="ui">Number of Divisions</span>: kenarda tam olarak kaç eleman olacağını söyler. Sweep ve mapped mesh'te katman sayısını kesinleştirmek için kullanılır.</li>
+<li><span class="ui">Sphere of Influence</span>: bir koordinat sisteminin çevresindeki küre içinde boyutu küçültür. Kaynak dikişi ucu ya da yük noktası çevresi gibi geometrik sınırı olmayan bir bölge için. Önce Coordinate Systems altında o noktaya bir koordinat sistemi ekleyin.</li>
+<li><span class="ui">Behavior: Soft</span> verilen boyu üst sınır sayar; eğrilik ve yakınlık ayarları elemanı daha da küçültebilir. <span class="ui">Hard</span> tam o boyu zorlar. Hard, komşu bölgelerle uyuşmazlık yüzünden mesh'in başarısız olmasına da yol açabilir; gerçekten kesin sayı gerektiğinde kullanın.</li>
+</ul>
+</div>
+<div class="panel">
+<p class="etiket">Kenarda bias: elemanları bir uca doğru sıklaştırmak</p>
+<label class="etiket" for="biasF">Bias Factor: <span id="biasFd">1</span></label>
+<input type="range" id="biasF" min="1" max="20" step="1" value="6">
+<div class="fig" id="biasFig" style="height:110px" role="img" aria-label="Bias faktörüne göre kenar bölünmesi"></div>
+<p class="kucuk" id="biasMet" style="margin:4px 0 0"></p>
+<p style="font-size:16px;margin:10px 0 0">Bias Factor en büyük elemanın en küçüğe oranıdır. Ankastre uca yaklaşan bir kirişte, bir delik kenarına uzanan çizgide ya da duvara yaklaşan bir akış kesitinde elemanı gereken uçta küçük tutar.</p>
+</div>
+</div>
+
+<div class="kartlar">
+<div class="kart"><svg id="ykMap" viewBox="0 0 300 140" role="img" aria-label="Serbest ve düzenli yüz mesh'i"></svg><h4>Face Meshing</h4><p>Seçilen yüzü düzenli dörtgen ızgarayla (mapped) mesh'ler. Sweep'in kaynak yüzünde ve silindir yüzeylerinde düzgün eleman sıraları verir. Dört kenarlı olmayan yüzlerde köşe noktalarını <span class="ui">Specified Sides, Corners, Ends</span> ile belirtmeniz gerekebilir.</p></div>
+<div class="kart"><svg id="ykInf" viewBox="0 0 300 140" role="img" aria-label="Duvar yakınında inflation katmanları"></svg><h4>Inflation</h4><p>Duvara dik, ince ve uzun eleman katmanları. CFD'de duvar yakınındaki ani hız değişimini (sınır tabakası) yakalamak için gerekir. İlk katman kalınlığı, katman sayısı ve büyüme oranıyla tanımlanır. Yapısal analizde nadiren kullanılır.</p></div>
+<div class="kart"><svg id="ykVT" viewBox="0 0 300 140" role="img" aria-label="Virtual topology ile kıymık yüzün birleştirilmesi"></svg><h4>Virtual Topology</h4><p>Birden çok küçük yüzü ya da kenarı mesh için tek bir sanal yüz gibi gösterir, CAD'e dokunmaz. Kıymık yüzlerin doğurduğu minik ve bozuk elemanları önler. <span class="ui">Model, Insert, Virtual Topology</span>, ardından <span class="ui">Generate Virtual Cells</span> ile otomatik de üretilir.</p></div>
+</div>
+<div class="kartlar uc3">
+<div class="kart"><h4>Contact Sizing</h4><p>Bir kontak bölgesinin iki yüzüne birbirine yakın eleman boyu verir. İki tarafın eleman boyları çok farklıysa temas basıncı ve sürtünme düzensiz çıkar.</p></div>
+<div class="kart"><h4>Refinement</h4><p>Önce normal mesh atılır, sonra seçilen yüz, kenar ya da nokta çevresindeki elemanlar 1 ile 3 kez bölünür. Hızlıdır ama geçiş bölgesi bozuk olabilir. Çoğu durumda Sizing daha iyi sonuç verir.</p></div>
+<div class="kart"><h4>Pinch</h4><p>Kısa kenarları ve dar şerit yüzleri mesh sırasında düğümleri bir noktaya çekerek yok eder; geometri değişmez. Pinch Tolerance'tan küçük özellikler hedeflenir.</p></div>
+<div class="kart"><h4>Match Control</h4><p>İki yüzün mesh'ini birbirinin aynısı yapar. Dönel simetrik (cyclic) modellerde sektörün iki kesim yüzünün aynı düğüm düzenini taşıması için kullanılır.</p></div>
+<div class="kart genis"><h4>Geometriyi sadeleştirmek</h4><p>Kalıcı çözüm geometriyi düzeltmektir. SpaceClaim'in Repair sekmesi kısa kenarları, küçük yüzleri ve boşlukları bulur. <span class="ui">Fill</span> komutu radyus, pah ve delikleri siler. Gerilmesi önemli olmayan bölgedeki logo, yazı, küçük pah ve vida dişini silmek hem mesh'i hem çözümü hızlandırır.</p></div>
+</div>
+
+<h3>Nereye ne kadar eleman?</h3>
+<div class="tablo">
+<table class="stack">
+<thead><tr><th>Bölge</th><th>Neden önemli</th><th>Başlangıç önerisi</th></tr></thead>
+<tbody>
+<tr><td data-l="Bölge"><b>Delik ve radyus kenarı</b></td><td data-l="Neden">Gerilme yığılması burada ve hızla değişir.</td><td data-l="Öneri">90°'lik yaya 10-16 kuadratik eleman. Levha deneyinde 90°'ye 8 eleman (4 mm) yakınsamış değerin %1,1 altında, 16 eleman (2 mm) %0,3 altında kaldı.</td></tr>
+<tr><td data-l="Bölge"><b>İnce cidar</b></td><td data-l="Neden">Eğilme gerilmesi kalınlık boyunca değişir.</td><td data-l="Öneri">Kalınlık boyunca en az 2-3 kuadratik eleman, ya da kabuk eleman. Gerilme doğrusallaştırması (ASME) yapılacaksa 3-4.</td></tr>
+<tr><td data-l="Bölge"><b>Kontak yüzleri</b></td><td data-l="Neden">Temas basıncı düğümlerden hesaplanır.</td><td data-l="Öneri">İki tarafta benzer boy; temas genişliği boyunca birkaç eleman.</td></tr>
+<tr><td data-l="Bölge"><b>Yük ve mesnet çevresi</b></td><td data-l="Neden">Yerel ve çoğu zaman gerçekçi olmayan gerilme oluşur.</td><td data-l="Öneri">Sonuç orada okunmayacaksa kaba kalabilir. Okunacaksa yükü gerçekçi alana dağıtın (tekillik bölümü).</td></tr>
+<tr><td data-l="Bölge"><b>Uzak bölge</b></td><td data-l="Neden">Yalnız yükü ve rijitliği taşır.</td><td data-l="Öneri">Kaba. Geçiş yumuşak olsun, boy komşudan komşuya %20-30'dan fazla değişmesin.</td></tr>
+</tbody>
+</table>
+</div>
+</div></div>
+</section>
+
+<section id="kalite">
+<div class="band head"><div class="wrap"><h2>Mesh kalitesi: elemanın şekli neden önemli</h2><p>Eleman formülleri düzgün şekilli eleman için kurulur. Uzamış, basık ya da çarpık elemanlar hem yanlış sonuç hem çözüm sorunu üretir. Ortalama değere değil, en kötü elemanların nerede olduğuna bakın.</p></div></div>
+<div class="band govde"><div class="wrap">
+<p class="metin">Bir elemanın formülü, eleman ideal şekle (eşkenar üçgen, kare, düzgün dört yüzlü, küp) yakınken en iyi sonucu verir. Şekil bozuldukça elemanın rijitliği yanlış hesaplanır. Doğrusal analizde bu, uyarısız gelen yanlış gerilme demektir. Doğrusal olmayan analizde çözüm çoğu zaman "highly distorted" (aşırı bozulmuş eleman) hatasıyla durur. CFD'de çarpık hücreler çözümün ıraksamasına yol açar.</p>
+<div class="kartlar" id="olcutler"></div>
+
+<div class="iki">
+<div>
+<h3>Skewness spektrumu</h3>
+<div class="spektrum"><span style="background:#2f8a3d;color:#fff;flex:25"><b>0-0,25</b>mükemmel</span><span style="background:#5fb13b;flex:25"><b>0,25-0,50</b>çok iyi</span><span style="background:#a9cf3c;flex:30"><b>0,50-0,80</b>iyi</span><span style="background:#f0d23a;flex:15"><b>0,80-0,94</b>kabul</span><span style="background:#f08a2c;flex:3"><b></b></span><span style="background:#d63a26;color:#fff;flex:2"><b></b></span></div>
+<p class="kucuk">0,95-0,97 kötü, 0,98-1,00 kabul edilemez. Fluent için en büyük değerin 0,95'in altında kalması beklenir.</p>
+</div>
+<div>
+<h3>Orthogonal Quality spektrumu</h3>
+<div class="spektrum"><span style="background:#d63a26;color:#fff;flex:5"><b></b></span><span style="background:#f08a2c;flex:14"><b>0-0,14</b>kötü</span><span style="background:#f0d23a;flex:6"><b></b></span><span style="background:#a9cf3c;flex:49"><b>0,20-0,69</b>iyi</span><span style="background:#5fb13b;flex:25"><b>0,70-0,95</b>çok iyi</span><span style="background:#2f8a3d;color:#fff;flex:6"><b></b></span></div>
+<p class="kucuk">0-0,001 kabul edilemez, 0,15-0,20 kabul edilebilir, 0,95-1,00 mükemmel. Fluent'te en küçük değerin 0,1'in üzerinde tutulması hedeflenir.</p>
+</div>
+</div>
+<p class="kucuk metin">Spektrumlar ANSYS Meshing eğitim notlarında yaygın olarak verilen tablolardır; kesin kural değil, yol göstericidir.</p>
+
+<div class="iki">
+<div class="metin">
+<h3>Kaliteyi nasıl okursunuz?</h3>
+<ol class="adim">
+<li>Mesh'in Details penceresinde <span class="ui">Quality, Mesh Metric</span> satırından <span class="ui">Element Quality</span>'yi seçin.</li>
+<li>Altta en küçük, en büyük, ortalama değer ve standart sapma çıkar, grafik alanında bir histogram açılır.</li>
+<li>Histogramın en solundaki sütuna tıklayın. O elemanlar modelde gösterilir; nerede olduklarına bakın.</li>
+<li>Kötü elemanlar sonucun okunmadığı uzak bir köşede ve azsa genellikle dert değildir. Kritik bölgedeyse düzeltin.</li>
+</ol>
+<p>Bütün mesh'i bir ölçüte göre boyamak için Display bölümündeki <span class="ui">Display Style</span> satırını kullanabilirsiniz.</p>
+</div>
+<div class="metin">
+<h3>Kötü elemanı nasıl düzeltirsiniz?</h3>
+<ul>
+<li>Sebep çoğu zaman geometridedir: kısa kenar, ince şerit yüz, çok dar açılı kesişim. Virtual Topology, Pinch ya da SpaceClaim temizliği deneyin.</li>
+<li>Boyut geçişi aniyse yumuşatın: <span class="ui">Transition: Slow</span>, daha küçük Growth Rate ya da o bölgeye ara bir Sizing.</li>
+<li>Yöntemi değiştirin. Sorunlu gövdede tetrahedron yerine sweep, Patch Conforming yerine Patch Independent.</li>
+<li><span class="ui">Smoothing: High</span> ile düğümlerin daha uzun süre düzeltilmesini isteyin.</li>
+<li>Eleman boyunu küçültmek kaliteyi her zaman artırmaz. Sorun geometrideyse küçük eleman da bozuk çıkar.</li>
+</ul>
+</div>
+</div>
+</div></div>
+</section>
+
+<section id="yakinsama">
+<div class="band head"><div class="wrap"><h2>Mesh yakınsaması: sonuca ne zaman güvenilir?</h2><p>Aynı modeli giderek incelen en az üç mesh'le çözün. Baktığınız sonuç son inceltmede %2-5'ten az değişiyorsa mesh yeterlidir.</p></div></div>
+<div class="band govde"><div class="wrap">
+<div class="iki gen">
+<ol class="adim metin">
+<li>Neye bakacağınızı seçin: belirli bir noktadaki gerilme, bir uç sehim, bir doğal frekans. Bütün modelin en büyük gerilmesi kötü bir seçimdir, çünkü bir tekillik noktasına denk gelebilir.</li>
+<li>Makul bir mesh'le çözün, değeri ve düğüm sayısını not edin.</li>
+<li>Sonucu okuduğunuz bölgede eleman boyunu yaklaşık yarıya indirin ve yeniden çözün.</li>
+<li>En az üç mesh'in sonucunu düğüm sayısına göre çizin. Eğri yataylaşıyorsa sonuç yakınsıyor demektir.</li>
+<li>Son iki mesh arasındaki fark işin hassasiyetine göre %2-5'ten azsa durun.</li>
+</ol>
+<figure><p class="etiket">Hata, eleman boyuna göre (iki eksen de logaritmik)</p><div class="fig" id="hGraf" style="height:330px" role="img" aria-label="Delikli levhada dört eleman türü için hatanın eleman boyuyla azalması"></div><figcaption>Hata, Q8'in son üç sonucundan Richardson yöntemiyle kestirilen 315,27 MPa'ya göre. Kuadratik elemanların eğrisi daha diktir, yani inceltmeye daha hızlı karşılık verir.</figcaption></figure>
+</div>
+<h3>Delikli levhanın sonuçları</h3>
+<div class="tablo"><table id="yTab"></table></div>
+<p class="metin">Kuadratik dörtgen (Q8) 2 mm'den sonra %0,3'ten az değişiyor: 314,4, 315,1 ve 315,2 MPa. Lineer üçgen (T3) en ince mesh'te bile 303 MPa'da kalıyor, yani yaklaşık %4 eksik. Lineer dörtgen (Q4) sonuca üstten yaklaşıyor ve bir ara 321 MPa'ya çıkıyor. Yakınsama her zaman tek yönden olmaz; bu yüzden tek bir karşılaştırma yerine eğrinin tamamına bakın.</p>
+<div class="not">
+<strong>İleri adım: Richardson ekstrapolasyonu</strong>
+<p id="rich"></p>
+</div>
+
+<h3>Ortalamalı ve ortalamasız gerilme</h3>
+<div class="iki">
+<div class="metin">
+<p>Bir düğüm birkaç elemana aittir ve her eleman o düğüm için kendi gerilme değerini hesaplar. Ekranda gördüğünüz renkli kontur varsayılan olarak bu değerlerin ortalamasıdır. Mesh kabaysa elemanlar birbirinden çok farklı değer verir ve ortalama bu farkı saklar.</p>
+<p>Mechanical'da sonuç nesnesinin Details penceresinde <span class="ui">Display Option: Unaveraged</span> seçerek ya da <span class="ui">Nodal Difference</span> ile bu farkı görebilirsiniz. Fark büyükse mesh o bölgede yetersizdir. <span class="ui">Structural Error</span> sonucu da hatanın nerede toplandığını gösterir; yüksek çıkan bölgeler inceltilecek yerlerdir.</p>
+</div>
+<div class="panel">
+<p class="etiket">Delik kenarındaki düğümü paylaşan elemanların verdiği değerler (kuadratik üçgen, MPa)</p>
+<div id="ortTab"></div>
+</div>
+</div>
+<div class="not">
+<strong>Mechanical bu döngüyü kendisi de yapabilir</strong>
+<p>Solution altındaki bir gerilme sonucuna sağ tıklayıp <span class="ui">Insert, Convergence</span> ekleyin ve <span class="ui">Allowable Change</span> değerini (örneğin %5) girin. Solution'ın Details penceresinde <span class="ui">Max Refinement Loops</span> sayısını artırın. Program hatanın büyük olduğu bölgeleri inceltip değişim bu sınırın altına inene ya da döngü sayısı dolana kadar yeniden çözer.</p>
+</div>
+</div></div>
+</section>
+
+<section id="tekillik">
+<div class="band head"><div class="wrap"><h2>Tekillik: incelttikçe büyüyen gerilme</h2><p>Keskin iç köşede, nokta yükünde ve nokta mesnedinde teorik gerilme sonsuzdur. Mesh'i incelttikçe değer büyümeye devam eder. Orada yakınsama aramayın: modeli gerçekçi hale getirin ya da o noktadan uzakta okuyun.</p></div></div>
+<div class="band govde"><div class="wrap">
+<p class="metin">Deney: 10 mm kalınlığında L biçimli bir braket üst kenarından ankastre, sağ ucundan 3000 N ile aşağı yüklendi. İç köşe bir modelde keskin, ötekinde 5 mm radyuslu. Köşedeki eleman boyu 4 mm'den 0,125 mm'ye kadar altı adımda küçültüldü.</p>
+<div class="iki gen">
+<div>
+<div class="yan">
+<figure><div class="bfig"><div class="fig" id="bF1" role="img" aria-label="Keskin köşeli braket mesh'i ve von Mises gerilmesi"></div></div><figcaption>Keskin köşe</figcaption></figure>
+<figure><div class="bfig"><div class="fig" id="bF2" role="img" aria-label="Radyuslu köşeli braket mesh'i ve von Mises gerilmesi"></div></div><figcaption>R5 radyus</figcaption></figure>
+</div>
+<div class="lejant" id="bLej" style="border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;margin-top:8px"></div>
+<label class="etiket" for="bH" style="display:block;margin-top:14px">Köşedeki eleman boyu: <span id="bHd">0,5 mm</span></label>
+<input type="range" id="bH" min="0" max="5" step="1" value="3">
+<div class="seg" id="bGor" role="group" aria-label="Görünüm"><button type="button" data-v="kose" aria-pressed="true">Köşe yakını</button><button type="button" data-v="tum" aria-pressed="false">Bütün braket</button></div>
+</div>
+<figure><p class="etiket">Köşe bölgesindeki en büyük von Mises gerilmesi</p><div class="fig" id="bGraf" style="height:340px" role="img" aria-label="Keskin köşede gerilme artmaya devam ediyor, radyuslu köşede sabitleniyor"></div><figcaption id="bCap">Eleman boyu sağa doğru küçülüyor.</figcaption></figure>
+</div>
+<p class="metin">Keskin köşede en büyük von Mises gerilmesi 335 MPa'dan 1417 MPa'ya çıkıyor ve her inceltmede yükselmeye devam ediyor. Radyuslu köşe 0,5 mm'den sonra 364 MPa'ya oturuyor. Aynı modellerde braketin uç sehimi iki durumda da %1'den az değişiyor: tekillik yerel bir sorundur, yer değiştirmeyi bozmaz. En kaba mesh'te keskin köşe (335 MPa) radyuslu köşeden (372 MPa) bile düşük görünüyor; kaba mesh'e bakan biri keskin köşeyi güvenli sanabilir.</p>
+<p class="metin">Teori de bunu söyler. Doğrusal elastik malzemede 90°'lik keskin iç köşenin yakınında gerilme, köşeye uzaklık r iken yaklaşık r<sup>−0,46</sup> ile büyür (Williams, 1952). Eleman boyu 8 kat küçülünce beklenen artış 8<sup>0,46</sup> ≈ 2,6 kattır; deneyde 1 mm'den 0,125 mm'ye gerilme 2,4 kat arttı.</p>
+<div class="iki">
+<div class="not kirmizi">
+<strong>Tekillik nerelerde çıkar?</strong>
+<ul>
+<li>Radyussuz iç köşe ve keskin çentik</li>
+<li>Tek bir düğüme ya da bir kenara uygulanan kuvvet</li>
+<li>Bir noktaya ya da kenara verilen mesnet, Fixed Support'un bittiği kenar</li>
+<li>Keskin kenarlı temas, kontak bölgesinin ucu</li>
+<li>İdeal keskin modellenen kaynak dibi</li>
+</ul>
+</div>
+<div class="not">
+<strong>Ne yapmalı?</strong>
+<ul>
+<li>Gerçek parçada radyus varsa modele ekleyin ve yakınsatın.</li>
+<li>Tekillikten birkaç eleman uzaktaki değerlere bakın. Saint-Venant ilkesine göre yerel etki uzakta söner.</li>
+<li>Yükü ve mesnedi gerçekçi bir alana dağıtın: yüzey yükü, Remote Force, Remote Displacement.</li>
+<li>Akma beklenen yerde plastik malzeme modeli kullanın; gerçek malzeme akar ve gerilme sınırlanır.</li>
+<li>Kaynakta hot-spot ya da 1 mm fiktif radyus (IIW) gibi standart yöntemlerden birini seçin.</li>
+<li>Tekillik noktasının değerini raporlamayın ve o noktada mesh'i sonsuza kadar inceltmeyin.</li>
+</ul>
+</div>
+</div>
+</div></div>
+</section>
+
+<section id="recete">
+<div class="band head"><div class="wrap"><h2>Analiz türüne göre mesh reçeteleri</h2><p>Mesh'i analizin sorduğu soru belirler. Sehim ve frekans kaba mesh'le bile iyi çıkar; gerilme, temas basıncı ve akışta sınır tabakası ince mesh ister.</p></div></div>
+<div class="band govde"><div class="wrap">
+<div class="kartlar uc3">
+<div class="kart"><h4>Doğrusal statik, gerilme</h4><p>Physics Preference Mechanical, Element Order Program Controlled (kuadratik). Kritik bölgeye yerel Sizing ve yakınsama çalışması.</p><p class="el">Tuzak: lineer tetrahedron, tekillik noktasından gerilme okumak.</p></div>
+<div class="kart"><h4>Kontaklı modeller</h4><p>Kontak yüzlerinde iki tarafa benzer eleman boyu (Contact Sizing ya da yüz Sizing). Eğri temas yüzleri ince olsun. Cıvata ve somun gibi silindirik parçalarda sweep ile düzgün hex mesh.</p><p class="el">Tuzak: sürtünmeli temasta kaba ve uyumsuz mesh, temas basıncını dalgalı gösterir.</p></div>
+<div class="kart"><h4>Modal (doğal frekans)</h4><p>Frekans yer değiştirmeye dayanır, ilk modlar kaba mesh'le bile iyi çıkar. Yüksek modlar için her titreşim dalgasına yetecek eleman gerekir. Kütle dağılımı doğru olsun, ince yapıda kabuk kullanın.</p><p class="el">Tuzak: frekansın yakınsadığını görüp aynı mesh'le gerilme okumak.</p></div>
+<div class="kart"><h4>Burkulma</h4><p>İnce cidarlı yapılarda kabuk eleman. Burkulma şeklindeki her yarım dalgaya birkaç eleman düşmeli; ilk burkulma yükünü iki farklı mesh'le karşılaştırın.</p><p class="el">Tuzak: kalınlık boyunca tek lineer katı eleman, burkulma yükünü yüksek gösterir.</p></div>
+<div class="kart"><h4>Termal</h4><p>Sıcaklık düğüm değişkenidir ve kaba mesh'le iyi yakınsar. İnce katmanlarda, ani ısı akısı ve temas bölgelerinde inceltin. Termal sonuç yapısal analize aktarılacaksa yapısalın ihtiyacı belirleyicidir.</p><p class="el">Tuzak: termal gerilmeyi termal analizin kaba mesh'iyle hesaplamak.</p></div>
+<div class="kart"><h4>Doğrusal olmayan: plastisite, büyük şekil değiştirme</h4><p>Physics Preference Nonlinear Mechanical ya da Error Limits Aggressive Mechanical. Plastik bölgede düzgün, mümkünse eşit boylu elemanlar. Kalite, doğrusal analizdekinden daha önemlidir.</p><p class="el">Tuzak: çözüm "highly distorted" hatasıyla durur; sebep çoğu zaman o bölgedeki bozuk elemanlardır.</p></div>
+<div class="kart"><h4>Yorulma</h4><p>Ömür gerilmenin üstel bir fonksiyonudur; gerilmedeki %10 hata ömürde çok daha büyük hata demektir. Çatlak başlayacak radyus ve kaynak bölgesinde yakınsamış mesh şarttır.</p><p class="el">Tuzak: tekillik noktasındaki gerilmeyle ömür hesaplamak.</p></div>
+<div class="kart"><h4>Explicit dinamik: çarpma, düşme</h4><p>Physics Preference Explicit, lineer ve mümkünse eşit boylu, hex ağırlıklı mesh. Zaman adımı en küçük elemana bağlıdır: çelikte ses hızı √(E/ρ) ≈ 5170 m/s olduğundan 1 mm'lik elemanda adım yaklaşık 0,19 µs olur. 1 ms süren bir çarpma 5000'den fazla adım ister; tek bir 0,1 mm'lik eleman bu sayıyı 50.000'in üstüne çıkarır.</p><p class="el">Tuzak: modelde unutulmuş tek bir minik eleman.</p></div>
+<div class="kart"><h4>CFD (Fluent)</h4><p>Physics Preference CFD. Duvarlarda inflation; ilk katman kalınlığı hedef y+ değerinden hesaplanır. Duvar fonksiyonlu modellerde (standart k-ε) y+ yaklaşık 30-300, duvara kadar çözen modellerde (k-ω SST) y+ ≈ 1. Skewness en fazla 0,95, Orthogonal Quality en az 0,1 civarı.</p><p class="el">Tuzak: y+ hedefini türbülans modeliyle uyumsuz seçmek.</p></div>
+</div>
+
+<h3>Inflation için ilk katman hesabı (CFD)</h3>
+<div class="calc">
+<div class="panel">
+<div class="seg" id="yAkis" role="group" aria-label="Akışkan"><button type="button" data-v="hava" aria-pressed="true">Hava, 20 °C</button><button type="button" data-v="su" aria-pressed="false">Su, 20 °C</button></div>
+<div class="alan">
+<label>Akış hızı U (m/s)<input id="yU" type="number" inputmode="decimal" value="10" step="any" min="0"></label>
+<label>Referans uzunluk L (m)<input id="yL" type="number" inputmode="decimal" value="1" step="any" min="0"></label>
+<label>Yoğunluk ρ (kg/m³)<input id="yRho" type="number" inputmode="decimal" value="1.204" step="any" min="0"></label>
+<label>Dinamik viskozite μ (Pa·s)<input id="yMu" type="number" inputmode="decimal" value="0.00001825" step="any" min="0"></label>
+<label>Hedef y+<input id="yYp" type="number" inputmode="decimal" value="1" step="any" min="0"></label>
+<label>Katman sayısı<input id="yN" type="number" inputmode="numeric" value="15" step="1" min="1"></label>
+<label>Büyüme oranı<input id="yG" type="number" inputmode="decimal" value="1.2" step="any" min="1"></label>
+</div>
+<p class="kucuk" style="margin:12px 0 0">Düz levha üzerinde türbülanslı akış bağıntılarına dayanır (Cf = 0,026·Re<sup>−1/7</sup>, δ ≈ 0,37·L·Re<sup>−1/5</sup>). İlk tahmindir; çözümden sonra Fluent'te gerçek y+ dağılımını kontrol edin.</p>
+</div>
+<div class="sonuc"><dl>
+<div><dt>Reynolds sayısı</dt><dd id="yRe">-</dd></div>
+<div><dt>İlk katman kalınlığı (First Layer Thickness)</dt><dd id="yY1">-</dd></div>
+<div><dt>Bütün katmanların toplam kalınlığı</dt><dd id="yTop">-</dd></div>
+<div><dt>Tahmini sınır tabakası kalınlığı</dt><dd id="yDel">-</dd></div>
+</dl><p id="yYorum" style="margin:12px 0 0;font-size:16px"></p></div>
+</div>
+</div></div>
+</section>
+
+<section id="hatalar">
+<div class="band head"><div class="wrap"><h2>Sık karşılaşılan sorunlar ve çözümleri</h2><p>Mesh hatalarının çoğu geometriden gelir. Önce sorunlu yeri bulun, sonra geometriyi sadeleştirin ya da yöntemi değiştirin.</p></div></div>
+<div class="band govde"><div class="wrap">
+<div class="tablo">
+<table class="stack">
+<thead><tr><th>Belirti</th><th>Olası sebep</th><th>Ne yapmalı</th></tr></thead>
+<tbody>
+<tr><td data-l="Belirti"><b>Mesh oluşmuyor, bir gövde başarısız görünüyor</b></td><td data-l="Sebep">Çok kısa kenar, kıymık yüz, kendini kesen ya da açık yüzeyli geometri; ince bir bölge için fazla büyük eleman boyu.</td><td data-l="Ne yapmalı">Messages penceresindeki mesaja sağ tıklayıp <span class="ui">Show Problematic Geometry</span> ile yeri bulun. Virtual Topology, Defeature Size, Patch Independent; kalıcı çözüm için SpaceClaim Repair.</td></tr>
+<tr><td data-l="Belirti"><b>Sweep yöntemi gövdeyi mesh'lemiyor</b></td><td data-l="Sebep">Gövde boyunca kesit topolojisi değişiyor ya da kaynak-hedef yüzler yanlış seçilmiş.</td><td data-l="Ne yapmalı"><span class="ui">Show, Sweepable Bodies</span> ile kontrol edin. Geometriyi bölün ve Share Topology uygulayın, Src/Trg Selection'ı elle verin ya da MultiZone deneyin.</td></tr>
+<tr><td data-l="Belirti"><b>Eleman sayısı patladı, çözüm saatler sürüyor</b></td><td data-l="Sebep">Yüksek Resolution, çok küçük Proximity Min Size, küçük detaylara yayılan inceltme, Transition: Slow.</td><td data-l="Ne yapmalı">Statistics'e bakın. Gereksiz detayları silin, inceltmeyi yerel yapın, simetri kullanın, ince cidarda kabuğa ve uzun profilde kirişe geçin.</td></tr>
+<tr><td data-l="Belirti"><b>Öğrenci sürümünde boyut sınırı aşıldı</b></td><td data-l="Sebep">Lisansın düğüm ve eleman sınırı (sınır sürüme göre değişir).</td><td data-l="Ne yapmalı">Simetri, kaba uzak bölge, kabuk ve kiriş eleman. Kuadratik tetrahedron eleman başına çok düğüm getirir; sweep ile hex daha az düğüm harcar.</td></tr>
+<tr><td data-l="Belirti"><b>Doğrusal olmayan çözüm "highly distorted" ile duruyor</b></td><td data-l="Sebep">Büyük şekil değiştiren bölgede başlangıçta kötü ya da çözüm sırasında aşırı bozulan elemanlar.</td><td data-l="Ne yapmalı">Nonlinear Mechanical, daha iyi kalite ve daha düzgün eleman (mümkünse hex), daha küçük yük adımları. Sorunun yükte ya da malzemede olmadığını da kontrol edin.</td></tr>
+<tr><td data-l="Belirti"><b>Çözücü serbest hareket ya da pivot uyarısı veriyor</b></td><td data-l="Sebep">Çoğu zaman mesh değil, eksik mesnet. Birbirine bağlanmamış gövdeler (ne Share Topology ne kontak) de aynı uyarıyı verir.</td><td data-l="Ne yapmalı">Her gövdenin bir yere bağlı olduğunu kontrol edin. Connections altındaki kontakların gerçekten temas ettiğine bakın.</td></tr>
+<tr><td data-l="Belirti"><b>Gerilme her inceltmede artıyor</b></td><td data-l="Sebep">Tekillik: keskin köşe, nokta yükü, kenar mesnedi.</td><td data-l="Ne yapmalı">Tekillik bölümündeki adımlar. O noktanın değerini raporlamayın.</td></tr>
+<tr><td data-l="Belirti"><b>İnce parçada sehim ve gerilme beklenenden küçük</b></td><td data-l="Sebep">Kalınlık boyunca tek lineer eleman; eleman kilitleniyor.</td><td data-l="Ne yapmalı">Kuadratik eleman, kalınlık boyunca 2-3 eleman ya da kabuk.</td></tr>
+<tr><td data-l="Belirti"><b>Temas basıncı dalgalı ya da lekeli</b></td><td data-l="Sebep">Kontak yüzlerinde kaba ve iki tarafta çok farklı boyda mesh.</td><td data-l="Ne yapmalı">Contact Sizing ya da iki yüze aynı boyda yüz Sizing.</td></tr>
+</tbody>
+</table>
+</div>
+</div></div>
+</section>
+
+<section id="apdl">
+<div class="band head"><div class="wrap"><h2>Aynı işler APDL'de</h2><p>Mechanical'daki mesh ayarlarının çoğunun bir APDL komutu karşılığı var. Komutla çalışınca yakınsama gibi tekrarlı işleri bir döngüyle yapmak kolaylaşır.</p></div></div>
+<div class="band govde"><div class="wrap">
+<div class="tablo">
+<table class="stack">
+<thead><tr><th>Komut</th><th>Ne yapar</th><th>Mechanical'da</th></tr></thead>
+<tbody>
+<tr><td data-l="Komut"><code>ET,1,SOLID187</code></td><td data-l="Ne yapar">Eleman tipini seçer</td><td data-l="Mechanical">Element Order ve yöntemden otomatik</td></tr>
+<tr><td data-l="Komut"><code>ESIZE,5</code></td><td data-l="Ne yapar">Genel eleman boyu</td><td data-l="Mechanical">Element Size</td></tr>
+<tr><td data-l="Komut"><code>SMRTSIZE,4</code></td><td data-l="Ne yapar">Akıllı boyutlandırma; 1 en ince, 10 en kaba</td><td data-l="Mechanical">Resolution, adaptive sizing</td></tr>
+<tr><td data-l="Komut"><code>LESIZE,L,,,N,ORAN</code></td><td data-l="Ne yapar">Çizgide bölüm sayısı ve uçlar arası boy oranı</td><td data-l="Mechanical">Edge Sizing, Number of Divisions, Bias</td></tr>
+<tr><td data-l="Komut"><code>KESIZE,K,BOY</code></td><td data-l="Ne yapar">Bir noktaya yakın çizgilerde eleman boyu</td><td data-l="Mechanical">Vertex Sizing</td></tr>
+<tr><td data-l="Komut"><code>MOPT,TRANS,1.3</code></td><td data-l="Ne yapar">Komşu elemanlar arası büyüme oranı</td><td data-l="Mechanical">Transition, Growth Rate</td></tr>
+<tr><td data-l="Komut"><code>MSHAPE,0,3D</code></td><td data-l="Ne yapar">0 dörtgen/hex, 1 üçgen/tetrahedron</td><td data-l="Mechanical">Method</td></tr>
+<tr><td data-l="Komut"><code>MSHKEY,1</code></td><td data-l="Ne yapar">0 serbest, 1 düzenli (mapped), 2 mümkünse düzenli</td><td data-l="Mechanical">Face Meshing (mapped)</td></tr>
+<tr><td data-l="Komut"><code>AMESH</code>, <code>VMESH</code>, <code>VSWEEP</code></td><td data-l="Ne yapar">Alan, hacim mesh'i; hacmi sweep etmek</td><td data-l="Mechanical">Generate Mesh, Sweep</td></tr>
+<tr><td data-l="Komut"><code>ACLEAR</code>, <code>VCLEAR</code></td><td data-l="Ne yapar">Mesh'i siler (geometri kalır)</td><td data-l="Mechanical">Clear Generated Data</td></tr>
+<tr><td data-l="Komut"><code>EREFINE</code>, <code>NREFINE</code></td><td data-l="Ne yapar">Seçili eleman ya da düğüm çevresinde yerel inceltme</td><td data-l="Mechanical">Refinement</td></tr>
+<tr><td data-l="Komut"><code>SHPP,STATUS</code></td><td data-l="Ne yapar">Şekil denetimi sınırlarını listeler</td><td data-l="Mechanical">Check Mesh Quality, Error Limits</td></tr>
+<tr><td data-l="Komut"><code>EPLOT</code>, <code>/PNUM</code></td><td data-l="Ne yapar">Mesh'i çizer, numaraları gösterir</td><td data-l="Mechanical">Mesh görünümü</td></tr>
+</tbody>
+</table>
+</div>
+<h3>Örnek: delikli levhada yakınsama döngüsü</h3>
+<p class="metin">Sayfadaki levha bu kurguyla çözüldü. Kod, delik kenarındaki eleman boyunu 4, 2 ve 1 mm alarak üç kez çözer, her mesh'in gerilmesini ve düğüm sayısını bir dosyaya yazar. MAPDL'de <code>/INPUT</code> ile ya da toplu çalıştırmayla kullanabilirsiniz.</p>
+<div class="kod"><button class="kopya" type="button" data-k="apdlKod">Kopyala</button><pre><code id="apdlKod"><span class="c">! Delikli levha, ceyrek model, cekme: ag yakinsamasi (mm-N-MPa)</span>
+FINISH
+/CLEAR,NOSTART
+/PREP7
+ET,1,PLANE183,,,3                <span class="c">! kuadratik, KEYOPT(3)=3: kalinlikli duzlem gerilme</span>
+R,1,10                           <span class="c">! kalinlik 10 mm</span>
+MP,EX,1,210000
+MP,PRXY,1,0.3
+ASEL,NONE
+RECTNG,0,200,0,100               <span class="c">! levhanin ceyregi</span>
+CM,_A1,AREA
+ASEL,NONE
+CYL4,0,0,20                      <span class="c">! delik R=20</span>
+CM,_A2,AREA
+ALLSEL
+ASBA,_A1,_A2
+ALLSEL
+CM,LEVHA,AREA
+*DIM,HDEL,ARRAY,3
+HDEL(1)=4,2,1                    <span class="c">! delik kenarinda eleman boyu</span>
+*DIM,SXH,ARRAY,3
+*DIM,NNH,ARRAY,3
+*DO,i,1,3
+  /PREP7
+  ACLEAR,ALL
+  KESIZE,ALL,16                  <span class="c">! uzak bolge</span>
+  CSYS,1
+  KSEL,S,LOC,X,20                <span class="c">! delik kenarindaki noktalar (r=20)</span>
+  KESIZE,ALL,HDEL(i)
+  CSYS,0
+  ALLSEL
+  MOPT,TRANS,1.3                 <span class="c">! yumusak gecis</span>
+  AMESH,LEVHA
+  DLDELE,ALL,ALL
+  SFLDELE,ALL,ALL
+  LSEL,S,LOC,X,0
+  DL,ALL,,SYMM                   <span class="c">! simetri</span>
+  LSEL,S,LOC,Y,0
+  DL,ALL,,SYMM
+  LSEL,S,LOC,X,200
+  SFL,ALL,PRES,-100              <span class="c">! negatif basinc = cekme</span>
+  ALLSEL
+  FINISH
+  /SOLU
+  ANTYPE,STATIC
+  SOLVE
+  FINISH
+  /POST1
+  SET,LAST
+  *GET,NNH(i),NODE,0,COUNT
+  NSEL,S,LOC,X,0
+  NSEL,R,LOC,Y,20                <span class="c">! deligin tepesindeki dugum</span>
+  *GET,nt,NODE,0,NUM,MAX
+  ALLSEL
+  *GET,SXH(i),NODE,nt,S,X
+*ENDDO
+*CFOPEN,yakinsama,txt
+*VWRITE,HDEL(1),NNH(1),SXH(1)
+('h = ',F5.2,' mm   dugum = ',F7.0,'   SX = ',F8.2,' MPa')
+*CFCLOS</code></pre></div>
+<p class="kucuk metin">Beklenen çıktı (bu bilgisayarda çözüldü): 4 mm'de 543 düğüm ve 311,85 MPa, 2 mm'de 772 düğüm ve 314,40 MPa, 1 mm'de 1201 düğüm ve 315,13 MPa.</p>
+</div></div>
+</section>
+
+<section id="kontrol">
+<div class="band head"><div class="wrap"><h2>Çözmeden önce kontrol listesi</h2><p>Her modelde aynı soruları sorun. İşaretleriniz bu tarayıcıda saklanır, sonra kaldığınız yerden devam edersiniz.</p></div></div>
+<div class="band govde"><div class="wrap">
+<div class="iki">
+<div class="liste" id="liste">
+<h3 style="margin-top:0">Geometri</h3>
+<label><input type="checkbox" data-id="g1">Kısa kenar, kıymık yüz ya da açık yüzey yok; varsa temizlendi.</label>
+<label><input type="checkbox" data-id="g2">Sonucu etkilemeyen detaylar (logo, küçük pah, vida dişi) silindi.</label>
+<label><input type="checkbox" data-id="g3">Simetri varsa kullanıldı.</label>
+<label><input type="checkbox" data-id="g4">İnce cidarlar kabuk, uzun profiller kiriş olarak modellendi.</label>
+<label><input type="checkbox" data-id="g5">Gövdeler Share Topology ya da kontakla birbirine bağlı.</label>
+<h3>Mesh</h3>
+<label><input type="checkbox" data-id="m1">Physics Preference ve Element Order analize uygun; gerilme için kuadratik.</label>
+<label><input type="checkbox" data-id="m2">Sonucun okunacağı bölgeye yerel Sizing verildi.</label>
+<label><input type="checkbox" data-id="m3">Delik ve radyuslarda 90°'lik yaya en az 10 civarı eleman düşüyor.</label>
+<label><input type="checkbox" data-id="m4">İnce bölgelerde kalınlık boyunca en az 2-3 kuadratik eleman var.</label>
+<label><input type="checkbox" data-id="m5">Boyut geçişleri yumuşak; ani sıçrama yok.</label>
+<label><input type="checkbox" data-id="m6">En kötü elemanlar kritik bölgede değil.</label>
+</div>
+<div class="liste">
+<h3 style="margin-top:0">Çözümden sonra</h3>
+<label><input type="checkbox" data-id="s1">En az üç mesh'le yakınsama yapıldı; son değişim %2-5'in altında.</label>
+<label><input type="checkbox" data-id="s2">Ortalamalı ve ortalamasız gerilme kritik bölgede birbirine yakın.</label>
+<label><input type="checkbox" data-id="s3">Raporlanan gerilme bir tekillik noktasından alınmadı.</label>
+<label><input type="checkbox" data-id="s4">Mesnet tepkileri uygulanan yüklerle dengede.</label>
+<label><input type="checkbox" data-id="s5">Sonuç bir el hesabı ya da basit modelle karşılaştırıldı.</label>
+<div class="panel" style="margin-top:18px">
+<p class="etiket" id="ilerT">0 / 16 tamam</p>
+<div class="ilerleme"><i id="ilerB"></i></div>
+<div class="seg" style="margin:12px 0 0"><button type="button" id="listeSil">İşaretleri temizle</button></div>
+</div>
+</div>
+</div>
+</div></div>
+</section>
+
+<section id="sinav">
+<div class="band head"><div class="wrap"><h2>Kendinizi deneyin</h2><p>On kısa soru. Bir şıkka tıklayınca doğru cevap ve nedeni açılır.</p></div></div>
+<div class="band govde"><div class="wrap">
+<p class="etiket" id="qSkor">0 / 10 doğru</p>
+<div class="quiz" id="quiz"></div>
+</div></div>
+</section>
+
+<section id="sozluk">
+<div class="band head"><div class="wrap"><h2>Sözlük</h2><p>Sayfada geçen terimler, ANSYS arayüzündeki İngilizce adlarıyla birlikte.</p></div></div>
+<div class="band govde"><div class="wrap">
+<label class="etiket" for="sozAra">Terim ara</label>
+<input id="sozAra" type="search" placeholder="örneğin sweep, düğüm, y+" autocomplete="off" style="max-width:420px">
+<p class="kucuk" id="sozSay" style="margin:8px 0 0"></p>
+<dl class="soz" id="soz"></dl>
+</div></div>
+</section>
+</main>
+
+<footer class="band alt"><div class="wrap">
+<p>Sayısal örnekler bu çalışma için ANSYS Mechanical APDL 2022 R1 (v221) ile 2B düzlem gerilme modelleri olarak çözüldü: delikli levha (PLANE182 ve PLANE183, 24 mesh), L braket (PLANE183, 12 mesh) ve ankastre kiriş (20 mesh). Malzeme çelik, E = 210 GPa, ν = 0,3. Delikli levhanın el hesabı Heywood bağıntısıyla yapıldı.</p>
+<p>Menü ve ayar adları ANSYS Mechanical 2022 R1 arayüzüne göredir; daha yeni sürümlerde yerleri, varsayılanları ve eleman adları değişebilir. Ayrıntı için ANSYS Meshing User's Guide, Mechanical User's Guide ve Element Reference belgelerine bakın. "Kaba kural" diye verilen sayılar başlangıç noktasıdır, yakınsama çalışmasının yerini tutmaz.</p>
+</div></footer>
+
+<script src="veri.js"></script>
+<script>
+{
+const V = window.VERI || null;
+const $ = (s) => document.querySelector(s);
+const tr = (x, d) => Number(x).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const trn = (x) => Number(x).toLocaleString('tr-TR');
+const guvenli = (ad, fn) => { try { fn(); } catch (e) { console.error(ad, e); } };
+const KONTUR = ['#2a45e0', '#2a8cf5', '#22c1ea', '#20d9a8', '#46d455', '#a5dc2b', '#f1d523', '#fb9420', '#e8301e'];
+const KYAZI = ['#fff', '#fff', '#111', '#111', '#111', '#111', '#111', '#111', '#fff'];
+const hfmt = (h) => tr(h, h >= 1 ? 0 : h >= 0.5 ? 1 : h >= 0.25 ? 2 : 3);
+
+/* ---------- ortak: segment dugmeleri ---------- */
+function seg(host, secenek, deger, degisti) {
+  if (secenek) host.innerHTML = secenek.map(([v, ad]) => `<button type="button" data-v="${v}" aria-pressed="${v === deger}">${ad}</button>`).join('');
+  host.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-v]');
+    if (!b) return;
+    host.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    degisti(b.dataset.v);
+  });
+}
+
+/* ---------- ortak: mesh yolu (kontur bantlarina gore tek path) ---------- */
+function yayKenarlari(m, yaylar) {
+  const k = new Set();
+  for (const y of yaylar) {
+    const d = [];
+    for (let n = 0; n < m.xy.length / 2; n++) {
+      const x = m.xy[2 * n] / 100 - y.cx, yy = m.xy[2 * n + 1] / 100 - y.cy;
+      if (Math.abs(Math.hypot(x, yy) - y.r) < 0.03) { let a = Math.atan2(yy, x) - y.orta; a = Math.atan2(Math.sin(a), Math.cos(a)); d.push([a, n]); }
+    }
+    d.sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < d.length; i++) { k.add(d[i - 1][1] + '-' + d[i][1]); k.add(d[i][1] + '-' + d[i - 1][1]); }
+  }
+  return k;
+}
+function meshYol(m, esik, yaylar, sinif) {
+  const p = new Array(esik.length + 1).fill('');
+  const xy = m.xy, e = m.e, v = m.v;
+  const yk = yaylar && yaylar.length ? yayKenarlari(m, yaylar) : null;
+  for (let i = 0; i < v.length; i++) {
+    const val = v[i] / 10;
+    let b = 0;
+    while (b < esik.length && val >= esik[b]) b++;
+    const ks = [];
+    for (let k = 0; k < 4; k++) if (e[4 * i + k] >= 0) ks.push(e[4 * i + k]);
+    let s = '';
+    for (let k = 0; k < ks.length; k++) {
+      const n = ks[k], x = xy[2 * n] / 100, y = -xy[2 * n + 1] / 100;
+      if (k === 0) { s += 'M' + x + ' ' + y; continue; }
+      const o = ks[k - 1];
+      if (yk && yk.has(o + '-' + n)) s += yay(yaylar, o, n, xy, x, y);
+      else s += 'L' + x + ' ' + y;
+    }
+    const o = ks[ks.length - 1], n0 = ks[0];
+    if (yk && yk.has(o + '-' + n0)) s += yay(yaylar, o, n0, xy, xy[2 * n0] / 100, -xy[2 * n0 + 1] / 100);
+    p[b] += s + 'Z';
+  }
+  return p.map((d, b) => d ? `<path d="${d}" fill="${KONTUR[b]}" class="${sinif || 'mline'}"/>` : '').join('');
+}
+function yay(yaylar, o, n, xy, x2, y2) {
+  const x1 = xy[2 * o] / 100, y1 = -xy[2 * o + 1] / 100;
+  let yy = yaylar[0];
+  for (const c of yaylar) if (Math.abs(Math.hypot(x1 - c.cx, -y1 - c.cy) - c.r) < 0.03) yy = c;
+  const cx = yy.cx, cy = -yy.cy;
+  const cr = (x1 - cx) * (y2 - cy) - (y1 - cy) * (x2 - cx);
+  return `A${yy.r} ${yy.r} 0 0 ${cr > 0 ? 1 : 0} ${x2} ${y2}`;
+}
+function lejant(host, esik, baslik) {
+  const ad = (b) => b === 0 ? '< ' + trn(esik[0]) : b === esik.length ? '≥ ' + trn(esik[esik.length - 1]) : trn(esik[b - 1]) + '-' + trn(esik[b]);
+  host.innerHTML = `<b>${baslik}</b>` + KONTUR.map((c, b) => `<span style="background:${c};color:${KYAZI[b]}">${ad(b)}</span>`).join('');
+}
+
+/* ---------- ortak: cizgi grafigi ---------- */
+function grafik(host, al) {
+  const ciz = () => {
+    const W = host.clientWidth, H = host.clientHeight;
+    if (!W || !H) return;
+    const c = al(W);
+    const m = { l: c.ml || 46, r: c.mr || 40, t: 14, b: c.xAd ? 44 : 26 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const lg = Math.log;
+    const tx = c.xlog ? (x) => (lg(x) - lg(c.x0)) / (lg(c.x1) - lg(c.x0)) : (x) => (x - c.x0) / (c.x1 - c.x0);
+    const ty = c.ylog ? (y) => (lg(y) - lg(c.y0)) / (lg(c.y1) - lg(c.y0)) : (y) => (y - c.y0) / (c.y1 - c.y0);
+    const X = (x) => m.l + tx(x) * pw, Y = (y) => m.t + (1 - ty(y)) * ph;
+    let s = '';
+    for (const v of c.yt) s += `<line class="ax" x1="${m.l}" x2="${m.l + pw}" y1="${Y(v)}" y2="${Y(v)}"/><text class="axl" x="${m.l - 7}" y="${Y(v) + 4}" text-anchor="end">${c.yf(v)}</text>`;
+    const xt = W < 520 && c.xt.length > 4 ? c.xt.filter((_, i) => i % 2 === 0) : c.xt;
+    for (const v of xt) s += `<line class="ax" x1="${X(v)}" x2="${X(v)}" y1="${m.t + ph}" y2="${m.t + ph + 5}" style="stroke:var(--mut)"/><text class="axl" x="${X(v)}" y="${m.t + ph + 19}" text-anchor="middle">${c.xf(v)}</text>`;
+    s += `<line x1="${m.l}" x2="${m.l + pw}" y1="${m.t + ph}" y2="${m.t + ph}" style="stroke:var(--mut)"/>`;
+    if (c.xAd) s += `<text class="axl" x="${m.l + pw / 2}" y="${H - 5}" text-anchor="middle">${c.xAd}</text>`;
+    if (c.ref) s += `<line x1="${m.l}" x2="${m.l + pw}" y1="${Y(c.ref.y)}" y2="${Y(c.ref.y)}" style="stroke:var(--ink);opacity:.65" stroke-dasharray="5 4"/><text x="${m.l + 6}" y="${Y(c.ref.y) - 7}" style="font-size:13px">${c.ref.ad}</text>`;
+    const sir = [...c.s].sort((a, b) => (a.v ? 1 : 0) - (b.v ? 1 : 0));
+    const et = [];
+    for (const se of sir) {
+      const pts = se.p.map(([x, y]) => [X(x), Y(y)]);
+      const renk = se.v ? (se.renk || 'var(--kob)') : 'var(--mut)';
+      s += `<polyline points="${pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}" fill="none" style="stroke:${renk};stroke-width:${se.v ? 3 : 1.6};opacity:${se.v ? 1 : 0.6};stroke-linejoin:round"/>`;
+      for (const q of pts) s += `<circle cx="${q[0]}" cy="${q[1]}" r="${se.v ? 4 : 2.6}" style="fill:${renk};opacity:${se.v ? 1 : 0.7}"/>`;
+      if (se.v && c.sec != null && pts[c.sec]) s += `<circle cx="${pts[c.sec][0]}" cy="${pts[c.sec][1]}" r="9" style="fill:none;stroke:${renk};stroke-width:2.5"/>`;
+      const son = pts[pts.length - 1];
+      et.push({ x: son[0], y: son[1], ad: se.ad, renk, v: se.v });
+    }
+    et.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < et.length; i++) if (et[i].y - et[i - 1].y < 15) et[i].y = et[i - 1].y + 15;
+    for (let i = et.length - 1; i >= 0; i--) {
+      const lim = i === et.length - 1 ? m.t + ph : et[i + 1].y - 15;
+      if (et[i].y > lim) et[i].y = lim;
+    }
+    for (const e of et) s += `<text x="${e.x + 9}" y="${e.y + 4}" style="fill:${e.renk};font-weight:${e.v ? 700 : 600};font-size:13px">${e.ad}</text>`;
+    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${s}</svg>`;
+  };
+  const ro = new ResizeObserver(ciz);
+  ro.observe(host);
+  return ciz;
+}
+
+/* ---------- ortak: izometrik cizim ---------- */
+const iso = (s, ox, oy) => (x, y, z) => [ox + (x - z) * 0.866 * s, oy - y * s + (x + z) * 0.5 * s];
+const pt = (q) => q[0].toFixed(1) + ',' + q[1].toFixed(1);
+const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+function yuzIzgara(P, a, b, c, d, nu, nv, dolgu, cizgi) {
+  // a(0,0) b(1,0) c(1,1) d(0,1)
+  let s = `<polygon points="${[a, b, c, d].map((q) => pt(P(...q))).join(' ')}" style="fill:${dolgu};stroke:none"/>`;
+  for (let i = 0; i <= nu; i++) { const t = i / nu; s += `<line x1="${P(...lerp3(a, b, t))[0]}" y1="${P(...lerp3(a, b, t))[1]}" x2="${P(...lerp3(d, c, t))[0]}" y2="${P(...lerp3(d, c, t))[1]}" style="stroke:${cizgi || 'var(--mesh)'};stroke-width:1"/>`; }
+  for (let j = 0; j <= nv; j++) { const t = j / nv; s += `<line x1="${P(...lerp3(a, d, t))[0]}" y1="${P(...lerp3(a, d, t))[1]}" x2="${P(...lerp3(b, c, t))[0]}" y2="${P(...lerp3(b, c, t))[1]}" style="stroke:${cizgi || 'var(--mesh)'};stroke-width:1"/>`; }
+  return s;
+}
+function rasgele(t) { let s = t; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+function yuzUcgen(P, a, b, c, d, nu, nv, dolgu, tohum, oynak) {
+  const r = rasgele(tohum);
+  const g = [];
+  for (let j = 0; j <= nv; j++) {
+    g.push([]);
+    for (let i = 0; i <= nu; i++) {
+      let u = i / nu, v = j / nv;
+      if (i > 0 && i < nu && j > 0 && j < nv) { u += (r() - 0.5) * oynak / nu; v += (r() - 0.5) * oynak / nv; }
+      const ab = lerp3(a, b, u), dc = lerp3(d, c, u);
+      g[j].push(P(...lerp3(ab, dc, v)));
+    }
+  }
+  let s = `<polygon points="${[a, b, c, d].map((q) => pt(P(...q))).join(' ')}" style="fill:${dolgu};stroke:none"/>`;
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+    const p00 = g[j][i], p10 = g[j][i + 1], p11 = g[j + 1][i + 1], p01 = g[j + 1][i];
+    const t = (i + j) % 2 ? [[p00, p10, p11], [p00, p11, p01]] : [[p00, p10, p01], [p10, p11, p01]];
+    for (const tri of t) s += `<polygon points="${tri.map(pt).join(' ')}" style="fill:none;stroke:var(--mesh);stroke-width:.9;stroke-linejoin:round"/>`;
+  }
+  return s;
+}
+const TINT = 'color-mix(in srgb, var(--kob) 16%, var(--bg))';
+const TINT2 = 'color-mix(in srgb, var(--kob) 30%, var(--bg))';
+const TINT3 = 'color-mix(in srgb, var(--red) 18%, var(--bg))';
+
+/* ========== 1. Kahraman: delikli levha ========== */
+guvenli('levha', () => {
+  if (!V) { $('#aFig').innerHTML = '<p style="padding:20px">Mesh verisi yüklenemedi. veri.js dosyasının sayfayla aynı klasörde olduğundan emin olun.</p>'; return; }
+  const A = V.A;
+  const TUR = [['Q8', 'Kuadratik dörtgen (Q8)'], ['Q4', 'Lineer dörtgen (Q4)'], ['T6', 'Kuadratik üçgen (T6)'], ['T3', 'Lineer üçgen (T3)']];
+  const KUAD = { Q8: true, T6: true, Q4: false, T3: false };
+  const st = { tur: 'Q8', i: 2, gor: 'yakin' };
+  const ESIK = [0, 40, 80, 120, 160, 200, 240, 280];
+  const fig = $('#aFig');
+  lejant($('#aLej'), ESIK, 'SX, MPa');
+  const grafCiz = grafik($('#aGraf'), (W) => ({
+    xlog: true, x0: 70, x1: 3200, xt: [100, 300, 1000, 3000], xf: trn,
+    y0: 170, y1: 332, yt: [180, 220, 260, 300], yf: (v) => v,
+    ref: { y: A.teori, ad: 'El hesabı 314' }, mr: 32, ml: 40,
+    s: TUR.map(([k]) => ({ ad: k, v: k === st.tur, p: A.tur[k].map((m) => [m.nn, m.sx]) })),
+    sec: st.i
+  }));
+  const ciz = () => {
+    const m = A.tur[st.tur][st.i];
+    const yakin = st.gor === 'yakin';
+    fig.classList.toggle('tum', !yakin);
+    const vb = yakin ? '-50 -32 100 64' : '-206 -106 412 212';
+    const yaylar = KUAD[st.tur] ? [{ cx: 0, cy: 0, r: 20, orta: Math.PI / 4 }] : null;
+    const q = meshYol(m, ESIK, yaylar);
+    fig.innerHTML = `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet">${['1,1', '-1,1', '1,-1', '-1,-1'].map((k) => `<g transform="scale(${k})">${q}</g>`).join('')}${yakin ? '' : '<path d="M0 -100V100M-200 0H200" class="kenar" stroke-dasharray="6 5" style="opacity:.5"/><rect x="0" y="-100" width="200" height="100" class="kenar" style="stroke:var(--kob);stroke-width:2.5"/>'}</svg>`;
+    $('#aHd').textContent = hfmt(A.h[st.i]) + ' mm';
+    $('#aNe').textContent = trn(m.ne);
+    $('#aNn').textContent = trn(m.nn);
+    $('#aSx').innerHTML = tr(m.sx, 1) + ' <small>MPa</small>';
+    const f = (m.sx - A.teori) / A.teori * 100;
+    $('#aFark').innerHTML = '%' + tr(Math.abs(f), 1) + ` <small>${f >= 0 ? 'yüksek' : 'düşük'}</small>`;
+    grafCiz();
+  };
+  seg($('#aTur'), TUR, st.tur, (v) => { st.tur = v; ciz(); });
+  seg($('#aGor'), null, null, (v) => { st.gor = v; ciz(); });
+  $('#aH').addEventListener('input', (e) => { st.i = +e.target.value; ciz(); });
+  ciz();
+
+  /* Mesh nedir: uc panel */
+  const m = A.tur.Q8[2];
+  const yay8 = [{ cx: 0, cy: 0, r: 20, orta: Math.PI / 4 }];
+  const sinir = '<path d="M20 0H200V-100H0V-20A20 20 0 0 1 20 0Z" class="kenar"/>';
+  let dug = '';
+  for (let n = 0; n < m.xy.length / 2; n++) dug += `<circle cx="${m.xy[2 * n] / 100}" cy="${-m.xy[2 * n + 1] / 100}" r="1.1" class="inkf"/>`;
+  const gri = meshYol({ xy: m.xy, e: m.e, v: m.v.map(() => -1e4) }, [0], yay8).replace(/fill="[^"]+"/g, 'fill="var(--bg)" style="fill:var(--bg)"');
+  const pan = [
+    ['Geometri', `<path d="M20 0H200V-100H0V-20A20 20 0 0 1 20 0Z" style="fill:${TINT}" class="kenar"/>`],
+    ['Mesh: eleman ve düğüm', gri + dug + sinir],
+    ['Sonuç: SX dağılımı', meshYol(m, ESIK, yay8, 'mline') + sinir]
+  ];
+  const up = $('#ucPanel');
+  up.style.gridTemplateColumns = '';
+  up.classList.add('uc');
+  up.innerHTML = pan.map(([ad, ic]) => `<figure style="margin:0"><div class="bfig"><svg viewBox="-6 -106 212 112" style="display:block;width:100%;height:auto" aria-hidden="true">${ic}</svg></div><figcaption style="margin-top:4px">${ad}</figcaption></figure>`).join('');
+});
+
+/* ========== 2. Cokgen benzetmesi ========== */
+guvenli('cokgen', () => {
+  const host = $('#polFig'), sl = $('#polN');
+  const ciz = () => {
+    const n = +sl.value, H = host.clientHeight || 200, W = host.clientWidth || 300;
+    const r = H / 2 - 12, cx = W / 2, cy = H / 2;
+    let p = '', d = '';
+    for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / n; const q = [cx + r * Math.cos(a), cy + r * Math.sin(a)]; p += pt(q) + ' '; if (n <= 24) d += `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" class="kobf"/>`; }
+    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${r}" style="fill:none;stroke:var(--red);stroke-width:2" stroke-dasharray="5 4"/><polygon points="${p}" style="fill:${TINT};stroke:var(--kob);stroke-width:2.5;stroke-linejoin:round"/>${d}</svg>`;
+    const h = (1 - n * Math.sin(Math.PI / n) / Math.PI) * 100;
+    $('#polNd').textContent = n;
+    $('#polHata').textContent = `${n} kenarla çevre, gerçek çevreden %${tr(h, h < 0.1 ? 3 : 2)} kısa. Kesikli kırmızı çizgi gerçek daire.`;
+  };
+  sl.addEventListener('input', ciz);
+  const ro = new ResizeObserver(ciz);
+  ro.observe(host);
+});
+
+/* ========== 3. Govde turleri ========== */
+guvenli('govde', () => {
+  // kiris: cerceve
+  let s = '';
+  const dugum = (x1, y1, x2, y2, n) => { let t = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--kob);stroke-width:4;stroke-linecap:round"/>`; for (let i = 0; i <= n; i++) t += `<circle cx="${x1 + (x2 - x1) * i / n}" cy="${y1 + (y2 - y1) * i / n}" r="3.6" class="inkf"/>`; return t; };
+  s += dugum(50, 135, 50, 30, 5) + dugum(250, 135, 250, 30, 5) + dugum(50, 30, 250, 30, 8) + dugum(50, 135, 150, 30, 6);
+  s += '<path d="M38 135H62M238 135H262" style="stroke:var(--ink);stroke-width:3"/>';
+  s += '<g transform="translate(150,98)"><rect x="-21" y="-17" width="42" height="34" rx="3" class="pan" style="stroke:var(--line)"/><path d="M-12 -10H12M-12 10H12M0 -10V10" style="stroke:var(--ink);stroke-width:3.4;fill:none"/></g>';
+  $('#gvKiris').innerHTML = s;
+  // kabuk: L sac
+  const P = iso(34, 135, 40);
+  let k = yuzIzgara(P, [0, 0, 0], [2.6, 0, 0], [2.6, 0, 1.6], [0, 0, 1.6], 8, 5, TINT);
+  k += yuzIzgara(P, [2.6, 0, 0], [2.6, 1.3, 0], [2.6, 1.3, 1.6], [2.6, 0, 1.6], 4, 5, TINT2);
+  $('#gvKabuk').innerHTML = k;
+  // kati: blok
+  const Q = iso(40, 128, 60);
+  let b = yuzIzgara(Q, [0, 1.2, 0], [2.4, 1.2, 0], [2.4, 1.2, 1.4], [0, 1.2, 1.4], 6, 4, TINT);
+  b += yuzIzgara(Q, [2.4, 0, 0], [2.4, 1.2, 0], [2.4, 1.2, 1.4], [2.4, 0, 1.4], 3, 4, TINT2);
+  b += yuzIzgara(Q, [0, 0, 1.4], [2.4, 0, 1.4], [2.4, 1.2, 1.4], [0, 1.2, 1.4], 6, 3, 'color-mix(in srgb, var(--kob) 8%, var(--bg))');
+  $('#gvKati').innerHTML = b;
+});
+
+/* ========== 4. Eleman sekilleri ========== */
+guvenli('sekiller', () => {
+  const ciz = (nok, kenar, P, gizli) => {
+    let s = '';
+    const pp = nok.map((q) => P(...q));
+    kenar.forEach(([a, b], i) => { s += `<line x1="${pp[a][0]}" y1="${pp[a][1]}" x2="${pp[b][0]}" y2="${pp[b][1]}" style="stroke:var(--ink);stroke-width:2" ${gizli && gizli.includes(i) ? 'stroke-dasharray="5 4" opacity=".55"' : ''}/>`; });
+    kenar.forEach(([a, b]) => { s += `<circle cx="${(pp[a][0] + pp[b][0]) / 2}" cy="${(pp[a][1] + pp[b][1]) / 2}" r="4.2" style="fill:var(--bg);stroke:var(--kob);stroke-width:2.2"/>`; });
+    pp.forEach((q) => { s += `<circle cx="${q[0]}" cy="${q[1]}" r="5" class="inkf"/>`; });
+    return s;
+  };
+  const P2 = (x, y) => [x, y];
+  const P = iso(48, 96, 75);
+  const S = [
+    { ad: 'Üçgen (2B)', d: '3 ve 6', p: 'Her yüzeye oturur, ama lineer hâli eğilmede çok rijittir. Kabukta ve 2B modelde dörtgen tercih edilir.', svg: ciz([[30, 130], [170, 130], [96, 22]], [[0, 1], [1, 2], [2, 0]], (x, y) => [x, y]) },
+    { ad: 'Dörtgen (2B)', d: '4 ve 8', p: 'Kabuk ve 2B modelde temel eleman. Kareye yakın olduğu sürece hem doğru hem verimlidir.', svg: ciz([[34, 128], [168, 122], [158, 26], [42, 32]], [[0, 1], [1, 2], [2, 3], [3, 0]], (x, y) => [x, y]) },
+    { ad: 'Tetrahedron', d: '4 ve 10', p: 'Dört üçgen yüzlü. Her geometriye otomatik oturur, karmaşık parçada varsayılandır. Aynı doğruluk için hex\'ten daha çok düğüm ister.', svg: ciz([[0, 0, 0], [1.55, 0, 0.15], [0.35, 0, 1.4], [0.55, 1.35, 0.45]].map(([x, y, z]) => [x, y, z]), [[0, 1], [1, 2], [2, 0], [0, 3], [1, 3], [2, 3]], (x, y, z) => P(x - 0.2, y - 0.25, z), [0]) },
+    { ad: 'Hexahedron', d: '8 ve 20', p: 'Altı dörtgen yüzlü, tuğla gibi. Aynı düğüm sayısında genelde daha doğru sonuç verir, ama düzgün geometri ya da sweep, MultiZone gibi bir yöntem ister.', svg: ciz([[0, 0, 0], [1.3, 0, 0], [1.3, 0, 1], [0, 0, 1], [0, 1, 0], [1.3, 1, 0], [1.3, 1, 1], [0, 1, 1]], [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]], (x, y, z) => P(x - 0.1, y - 0.35, z - 0.25), [0, 3, 8]) },
+    { ad: 'Wedge (prizma)', d: '6 ve 15', p: 'Sweep edilen üçgen yüzlerden ve CFD sınır katmanlarından çıkar. Hex mesh\'in içinde sorun yaratmaz.', svg: ciz([[0, 0, 0], [1.4, 0, 0], [0.35, 1.05, 0], [0, 0, 1.1], [1.4, 0, 1.1], [0.35, 1.05, 1.1]], [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3], [0, 3], [1, 4], [2, 5]], (x, y, z) => P(x - 0.1, y - 0.3, z - 0.3), [0, 2, 6]) },
+    { ad: 'Piramit', d: '5 ve 13', p: 'Hex ile tetrahedron arasında geçiş elemanıdır; Hex Dominant ve MultiZone mesh\'te görülür. Kritik bölgede çok sayıda olmaması iyidir.', svg: ciz([[0, 0, 0], [1.3, 0, 0], [1.3, 0, 1.3], [0, 0, 1.3], [0.65, 1.25, 0.65]], [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [1, 4], [2, 4], [3, 4]], (x, y, z) => P(x - 0.15, y - 0.3, z - 0.45), [0, 3, 4]) }
+  ];
+  $('#sekiller').innerHTML = S.map((k) => `<div class="kart"><svg viewBox="0 0 200 150" role="img" aria-label="${k.ad} elemanı">${k.svg}</svg><h4>${k.ad}</h4><p>${k.p}</p><p class="el">Lineer ve kuadratik düğüm sayısı: ${k.d}</p></div>`).join('') +
+    '<p class="kucuk" style="grid-column:1/-1;margin:0">Dolu daireler köşe düğümleri, içi boş daireler kuadratik elemanda eklenen kenar ortası düğümleridir. Kesikli kenarlar arkada kalır.</p>';
+});
+
+/* ========== 5. Kilitlenme cizimi ========== */
+guvenli('kilit', () => {
+  const R1 = 360, R2 = 240, cx = [140, 390], cyy = 400, a = 11 * Math.PI / 180;
+  const k = (c, R, s) => [c + R * Math.sin(s * a), cyy - R * Math.cos(a)];
+  let s = '';
+  // lineer
+  const L = [k(cx[0], R1, -1), k(cx[0], R1, 1), k(cx[0], R2, 1), k(cx[0], R2, -1)];
+  s += `<rect x="${cx[0] - 64}" y="40" width="128" height="122" style="fill:none;stroke:var(--mut)" stroke-dasharray="4 4"/>`;
+  s += `<polygon points="${L.map(pt).join(' ')}" style="fill:${TINT3};stroke:var(--red);stroke-width:2.6;stroke-linejoin:round"/>`;
+  L.forEach((q) => { s += `<circle cx="${q[0]}" cy="${q[1]}" r="5.5" class="inkf"/>`; });
+  // kuadratik
+  const Q = [k(cx[1], R1, -1), k(cx[1], R1, 1), k(cx[1], R2, 1), k(cx[1], R2, -1)];
+  s += `<rect x="${cx[1] - 64}" y="40" width="128" height="122" style="fill:none;stroke:var(--mut)" stroke-dasharray="4 4"/>`;
+  s += `<path d="M${pt(Q[0])}A${R1} ${R1} 0 0 1 ${pt(Q[1])}L${pt(Q[2])}A${R2} ${R2} 0 0 0 ${pt(Q[3])}Z" style="fill:${TINT};stroke:var(--kob);stroke-width:2.6;stroke-linejoin:round"/>`;
+  Q.forEach((q) => { s += `<circle cx="${q[0]}" cy="${q[1]}" r="5.5" class="inkf"/>`; });
+  [[cx[1], cyy - R1], [cx[1], cyy - R2], [(Q[1][0] + Q[2][0]) / 2, (Q[1][1] + Q[2][1]) / 2], [(Q[0][0] + Q[3][0]) / 2, (Q[0][1] + Q[3][1]) / 2]].forEach((q) => { s += `<circle cx="${q[0]}" cy="${q[1]}" r="5" style="fill:var(--bg);stroke:var(--kob);stroke-width:2.4"/>`; });
+  s += `<text x="${cx[0]}" y="200" text-anchor="middle" style="font-size:19px;font-weight:700">Lineer</text><text x="${cx[1]}" y="200" text-anchor="middle" style="font-size:19px;font-weight:700">Kuadratik</text>`;
+  $('#kilit').innerHTML = s;
+});
+
+/* ========== 6. Kiris deneyi ========== */
+guvenli('kiris', () => {
+  if (!V) return;
+  const C = V.C;
+  const TUR = [['Q4', 'Q4 lineer'], ['Q4E', 'Q4E lineer, ES'], ['Q8', 'Q8 kuadratik'], ['T3', 'T3 lineer'], ['T6', 'T6 kuadratik']];
+  const REF = C.tur.Q8[3].uy;
+  const st = { tur: 'Q4', i: 0 };
+  const graf = grafik($('#kGraf'), () => ({
+    xlog: true, x0: 0.85, x1: 9.4, xt: [1, 2, 4, 8], xf: trn, xAd: 'Kalınlık boyunca eleman sayısı',
+    y0: 0, y1: 106, yt: [0, 25, 50, 75, 100], yf: (v) => '%' + v, mr: 44,
+    s: TUR.map(([k]) => ({ ad: k, v: k === st.tur, p: C.tur[k].map((r, i) => [C.n[i], r.uy / REF * 100]) })),
+    sec: st.i
+  }));
+  const host = $('#kFig');
+  const mesh = () => {
+    const W = host.clientWidth, H = host.clientHeight;
+    if (!W) return;
+    const n = C.n[st.i], L = W - 70, h = Math.max(18, L / 10), x0 = 26, y0 = (H - h) / 2;
+    const tri = st.tur[0] === 'T', kuad = st.tur === 'Q8' || st.tur === 'T6';
+    let s = `<rect x="${x0}" y="${y0}" width="${L}" height="${h}" style="fill:${TINT}"/>`;
+    const nx = 10 * n, dx = L / nx, dy = h / n;
+    let d = '';
+    for (let i = 0; i <= nx; i++) d += `M${x0 + i * dx} ${y0}V${y0 + h}`;
+    for (let j = 0; j <= n; j++) d += `M${x0} ${y0 + j * dy}H${x0 + L}`;
+    if (tri) for (let i = 0; i < nx; i++) for (let j = 0; j < n; j++) d += `M${x0 + i * dx} ${y0 + (j + 1) * dy}L${x0 + (i + 1) * dx} ${y0 + j * dy}`;
+    s += `<path d="${d}" style="fill:none;stroke:var(--mesh);stroke-width:${n > 4 ? 0.7 : 1.1}"/>`;
+    if (kuad && n <= 2) {
+      for (let i = 0; i <= nx; i++) for (let j = 0; j <= n; j++) {
+        if (i < nx) s += `<circle cx="${x0 + (i + 0.5) * dx}" cy="${y0 + j * dy}" r="2.2" style="fill:var(--bg);stroke:var(--kob);stroke-width:1.4"/>`;
+        if (j < n) s += `<circle cx="${x0 + i * dx}" cy="${y0 + (j + 0.5) * dy}" r="2.2" style="fill:var(--bg);stroke:var(--kob);stroke-width:1.4"/>`;
+      }
+    }
+    let ht = '';
+    for (let y = y0 - 8; y < y0 + h + 8; y += 7) ht += `M${x0} ${y}L${x0 - 9} ${y + 7}`;
+    s += `<path d="M${x0} ${y0 - 10}V${y0 + h + 10}${ht}" style="stroke:var(--ink);stroke-width:1.6;fill:none"/>`;
+    const ax = x0 + L + 16;
+    s += `<path d="M${ax} ${y0 - 18}V${y0 + h / 2 + 10}M${ax - 6} ${y0 + h / 2 + 1}L${ax} ${y0 + h / 2 + 12}L${ax + 6} ${y0 + h / 2 + 1}" style="stroke:var(--red);stroke-width:2.6;fill:none;stroke-linejoin:round"/>`;
+    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`;
+  };
+  const ro = new ResizeObserver(mesh);
+  ro.observe(host);
+  const yaz = () => {
+    const r = C.tur[st.tur][st.i];
+    $('#kBar').style.width = Math.min(100, r.uy / REF * 100) + '%';
+    $('#kBar2').style.width = Math.min(100, r.sx / 300 * 100) + '%';
+    $('#kUy').textContent = tr(r.uy, 3);
+    $('#kSx').textContent = tr(r.sx, 0);
+    mesh();
+    graf();
+  };
+  seg($('#kTur'), TUR, st.tur, (v) => { st.tur = v; yaz(); });
+  seg($('#kN'), C.n.map((n, i) => [String(i), String(n)]), '0', (v) => { st.i = +v; yaz(); });
+  yaz();
+});
+
+/* ========== 7. Details of Mesh ========== */
+guvenli('detay', () => {
+  const AYAR = [
+    ['Display', [
+      ['Display Style', 'Use Geometry Setting', `Mesh'in nasıl boyanacağını seçer. Element Quality gibi bir kalite ölçütü seçerseniz bütün mesh o ölçüte göre renklenir ve kötü bölgeler hemen göze çarpar.`]]],
+    ['Defaults', [
+      ['Physics Preference', 'Mechanical', `Mesh'in hangi fizik için oluşturulduğunu söyler ve öteki ayarların varsayılanlarını buna göre değiştirir. Mechanical yapısal ve termal içindir. Nonlinear Mechanical büyük şekil değiştirme ve plastisitede daha düzgün mesh ve daha sıkı kalite hedefleri getirir. CFD lineer eleman ve sınır katmanı hazırlığı, Explicit mümkün olduğunca eşit boylu eleman ister. Analiz sistemine göre kendiliğinden seçilir; çoğu zaman değiştirmeniz gerekmez.`],
+      ['Element Order', 'Program Controlled', `Lineer (yalnız köşe düğümü) ya da kuadratik (kenar ortası düğümü de var). Program Controlled katı gövdelerde kuadratik, yüzey ve çizgi gövdelerinde lineer seçer. Gerilme analizinde katı gövdeyi Linear yapmayın; elemanlar bölümündeki kiriş deneyi nedenini gösteriyor.`],
+      ['Element Size', 'Default', `Bütün model için en büyük eleman boyu ve en etkili tek ayar. Boş bırakılırsa program parçanın büyüklüğünden hesaplar. Bir değer girerseniz yerel ayar olmayan her yerde elemanlar bu boydan büyük olmaz.`]]],
+    ['Sizing', [
+      ['Use Adaptive Sizing', 'Yes', `Yes iken program boyutları geometrinin büyüklüğüne ve eğriliğine göre kendisi ayarlar, siz Resolution ile ince ya da kaba yöne kaydırırsınız. No yaparsanız Growth Rate, Max Size, Capture Curvature ve Capture Proximity açılır ve kontrol tamamen size geçer.`],
+      ['Resolution', 'Default (2)', `0 ile 7 arasında tek düğmeli inceltme; büyük sayı daha ince mesh demektir. Hızlı bir kaba-ince karşılaştırması için kullanışlıdır, ama bütün modeli inceltir. Tek bir bölge için yerel Sizing daha verimlidir.`],
+      ['Mesh Defeaturing, Defeature Size', 'Yes, Default', `Bu boydan küçük kenar ve yüzleri mesh oluştururken yok sayar. Çok küçük kenarlar yüzünden mesh başarısız oluyorsa ya da gereksiz minik elemanlar çıkıyorsa yardımcı olur. Değeri büyük verirseniz küçük bir radyus gibi gerçek bir detayı da silebilir.`],
+      ['Transition', 'Fast', `Küçük elemanlardan büyüklere geçişin hızı. Slow daha yumuşak geçiş ve daha çok eleman verir. Yapısalda Fast genelde yeterlidir; CFD'de Slow tercih edilir.`],
+      ['Span Angle Center', 'Coarse', `Eğri yüzeyde bir elemanın kapsayabileceği açı aralığı: Coarse yaklaşık 91°-60°, Medium 75°-24°, Fine 36°-12°. Fine, delik ve radyuslarda daha çok eleman demektir.`],
+      ['Initial Size Seed', 'Assembly', `Varsayılan boyut hesaplanırken bütün montajın mı (Assembly) yoksa her parçanın kendi büyüklüğünün mü (Part) esas alınacağı. Büyük bir montajda küçük parçalar kaba kalıyorsa Part deneyin.`],
+      ['Bounding Box Diagonal, Average Surface Area, Minimum Edge Length', 'bilgi', `Salt okunur bilgiler. Minimum Edge Length özellikle önemlidir: modelde 0,01 mm gibi çok kısa bir kenar varsa mesh sorunlarının kaynağı büyük olasılıkla odur.`],
+      ['Growth Rate', 'Default', `Yalnız adaptive sizing kapalıyken görünür. Yan yana iki elemanın boy oranıdır; 1,2 her elemanın komşusundan en fazla %20 büyük olabileceği anlamına gelir. Küçük değer daha yumuşak geçiş ve daha çok eleman demektir.`],
+      ['Capture Curvature', 'Yes', `Eğri yüzeylerde elemanları küçültür. Curvature Normal Angle bir elemanın kapsayabileceği en büyük yay açısıdır: 15° verirseniz 90°'lik bir radyus en az 6 elemanla örülür. Curvature Min Size, küçültmenin ineceği en küçük boydur.`],
+      ['Capture Proximity', 'No', `Birbirine yakın yüzler arasında (ince duvar, dar boşluk) en az belli sayıda eleman olmasını sağlar; sayıyı Num Cells Across Gap belirler. İnce cidarlı katı parçalarda işe yarar, ama eleman sayısını çok artırabilir.`]]],
+    ['Quality', [
+      ['Check Mesh Quality', 'Yes, Errors', `Mesh'i kalite sınırlarına göre denetler. Yes, Errors yalnız çözümü bozacak elemanlarda durur; Yes, Errors and Warnings uyarıları da gösterir.`],
+      ['Error Limits', 'Standard Mechanical', `Standard Mechanical doğrusal analiz içindir. Büyük şekil değiştirme beklenen doğrusal olmayan analizde Aggressive Mechanical daha sıkı sınır uygular, elemanlar çözüm sırasında bozulmasın diye.`],
+      ['Target Element Quality', 'Default (0.05)', `Mesher, Element Quality değeri bunun altında kalan elemanları düzeltmeye çalışır, düzeltemezse uyarı verir.`],
+      ['Smoothing', 'Medium', `Mesh oluştuktan sonra düğümleri kaydırarak eleman şekillerini düzeltme çabası. High biraz daha uzun sürer, kaliteyi biraz artırır.`],
+      ['Mesh Metric', 'None', `Bir kalite ölçütü seçince en küçük, en büyük ve ortalama değer ile bir histogram çıkar. Histogramdaki bir sütuna tıklayınca o elemanlar modelde gösterilir. Okunuşu kalite bölümünde.`]]],
+    ['Inflation', [
+      ['Use Automatic Inflation', 'None', `Duvara yapışık ince eleman katmanları üretir. Yapısal analizde genelde kullanılmaz; CFD'de duvar yakınındaki hız değişimini yakalamak için gerekir. Program Controlled seçilirse duvar sayılan bütün yüzlere uygulanır.`],
+      ['Inflation Option', 'Smooth Transition', `Smooth Transition komşu eleman boyuna göre katman kalınlığını ayarlar (Transition Ratio 0,272, Maximum Layers 5, Growth Rate 1,2). First Layer Thickness seçerseniz ilk katman kalınlığını siz verirsiniz; y+ hedefinden hesaplanan değer buraya girer.`]]],
+    ['Advanced', [
+      ['Number of CPUs for Parallel Part Meshing', 'Program Controlled', `Çok parçalı modellerde parçaları aynı anda mesh'ler. Tek parçada etkisi yoktur.`],
+      ['Straight Sided Elements', 'No', `Yes yapılırsa kuadratik elemanların kenarları eğri yüzeyi izlemez, düz kalır. Özel bir nedeniniz yoksa No bırakın.`],
+      ['Rigid Body Behavior', 'Dimensionally Reduced', `Rijit tanımlanan gövdelerde yalnız temas yüzeyleri mesh'lenir, iç hacim için eleman üretilmez.`],
+      ['Triangle Surface Mesher', 'Program Controlled', `Yüzey üçgenlerinin algoritması. Advancing Front daha düzgün üçgenler verir; sorunlu yüzeylerde ikisini de deneyebilirsiniz.`]]],
+    ['Statistics', [
+      ['Nodes, Elements', 'sayı', `Düğüm ve eleman sayısı. Her denemeden sonra not edin; yakınsama grafiği bu sayılarla çizilir.`]]]
+  ];
+  $('#detay').insertAdjacentHTML('beforeend', AYAR.map(([g, satir]) => `<div class="grup">${g}</div>` + satir.map(([ad, d, a]) => `<details><summary><span>${ad}</span><span>${d}</span></summary><div>${a}</div></details>`).join('')).join(''));
+});
+
+/* ========== 8. Yontem cizimleri ========== */
+guvenli('yontem', () => {
+  // Tetrahedron blok
+  const P = iso(46, 130, 70);
+  let s = yuzUcgen(P, [0, 1.2, 0], [2.3, 1.2, 0], [2.3, 1.2, 1.3], [0, 1.2, 1.3], 7, 4, TINT, 11, 0.7);
+  s += yuzUcgen(P, [2.3, 0, 0], [2.3, 1.2, 0], [2.3, 1.2, 1.3], [2.3, 0, 1.3], 4, 4, TINT2, 7, 0.7);
+  s += yuzUcgen(P, [0, 0, 1.3], [2.3, 0, 1.3], [2.3, 1.2, 1.3], [0, 1.2, 1.3], 7, 4, 'color-mix(in srgb, var(--kob) 8%, var(--bg))', 3, 0.7);
+  $('#ymTet').innerHTML = s;
+  // Patch conforming / independent
+  let p = '';
+  const kutu = (ox, kon) => {
+    let t = `<rect x="${ox}" y="20" width="120" height="110" style="fill:${TINT};stroke:var(--ink);stroke-width:1.6"/>`;
+    const yk = 72, yk2 = 77;
+    let d = '';
+    if (kon) {
+      for (let i = 0; i <= 6; i++) d += `M${ox + i * 20} 20V${yk}M${ox + i * 20} ${yk2}V130`;
+      for (const y of [20, 46, yk, yk2, 103, 130]) d += `M${ox} ${y}H${ox + 120}`;
+      for (let i = 0; i < 24; i++) d += `M${ox + i * 5} ${yk2}L${ox + (i + 1) * 5} ${yk}M${ox + i * 5} ${yk}V${yk2}`;
+      for (let i = 0; i < 6; i++) d += `M${ox + i * 20} ${yk}L${ox + i * 20 + 20} 46M${ox + i * 20} 130L${ox + i * 20 + 20} ${yk2}`;
+      t += `<rect x="${ox}" y="${yk}" width="120" height="${yk2 - yk}" style="fill:${TINT3}"/>`;
+    } else {
+      for (let i = 0; i <= 6; i++) d += `M${ox + i * 20} 20V130`;
+      for (let j = 0; j <= 5; j++) d += `M${ox} ${20 + j * 22}H${ox + 120}`;
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) d += `M${ox + i * 20} ${42 + j * 22}L${ox + i * 20 + 20} ${20 + j * 22}`;
+      t += `<path d="M${ox} ${yk}H${ox + 120}M${ox} ${yk2}H${ox + 120}" style="stroke:var(--red);stroke-width:1.4" stroke-dasharray="4 3"/>`;
+    }
+    t += `<path d="${d}" style="fill:none;stroke:var(--mesh);stroke-width:.9"/>`;
+    return t;
+  };
+  p += kutu(18, true) + kutu(162, false);
+  p += `<text x="78" y="157" text-anchor="middle" style="font-size:15px">Conforming</text><text x="222" y="157" text-anchor="middle" style="font-size:15px">Independent</text>`;
+  $('#ymPI').innerHTML = p;
+  // Sweep silindir (eksen z)
+  const Q = iso(34, 188, 63);
+  const r = 1, L = 2.6, nt = 12;
+  const ac = (i) => i * 2 * Math.PI / nt;
+  const gor = (t) => Math.cos(t) + Math.sin(t) > -1e-9;
+  let w = '';
+  const yuzey = [];
+  for (let i = 0; i <= 48; i++) { const t = -Math.PI / 4 + i * Math.PI / 48; yuzey.push(Q(r * Math.cos(t), r * Math.sin(t), 0)); }
+  for (let i = 48; i >= 0; i--) { const t = -Math.PI / 4 + i * Math.PI / 48; yuzey.push(Q(r * Math.cos(t), r * Math.sin(t), L)); }
+  w += `<polygon points="${yuzey.map(pt).join(' ')}" style="fill:${TINT2}"/>`;
+  for (let i = 0; i < nt; i++) { const t = ac(i); if (gor(t)) { const a = Q(r * Math.cos(t), r * Math.sin(t), 0), b = Q(r * Math.cos(t), r * Math.sin(t), L); w += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" style="stroke:var(--mesh);stroke-width:.9"/>`; } }
+  for (let k = 0; k <= 8; k++) { const z = k * L / 8; const q = []; for (let i = 0; i <= 24; i++) { const t = -Math.PI / 4 + i * Math.PI / 24; q.push(Q(r * Math.cos(t), r * Math.sin(t), z)); } w += `<polyline points="${q.map(pt).join(' ')}" style="fill:none;stroke:var(--mesh);stroke-width:.9"/>`; }
+  const uc = []; for (let i = 0; i <= 48; i++) { const t = i * Math.PI / 24; uc.push(Q(r * Math.cos(t), r * Math.sin(t), L)); }
+  w += `<polygon points="${uc.map(pt).join(' ')}" style="fill:${TINT};stroke:var(--kob);stroke-width:2"/>`;
+  for (const rr of [0.4, 0.7, 1]) { const q = []; for (let i = 0; i <= 48; i++) { const t = i * Math.PI / 24; q.push(Q(rr * Math.cos(t), rr * Math.sin(t), L)); } w += `<polyline points="${q.map(pt).join(' ')}" style="fill:none;stroke:var(--mesh);stroke-width:1"/>`; }
+  for (let i = 0; i < nt; i++) { const t = ac(i); const a = Q(0, 0, L), b = Q(r * Math.cos(t), r * Math.sin(t), L); w += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" style="stroke:var(--mesh);stroke-width:1"/>`; }
+  w += `<text x="${Q(0, -1.15, L)[0] - 4}" y="${Q(0, -1.15, L)[1] + 14}" text-anchor="middle" style="font-size:15px">kaynak yüz</text>`;
+  w += `<text x="${Q(0, 1.3, 0.2)[0] - 18}" y="${Q(0, 1.3, 0.2)[1] - 2}" text-anchor="middle" style="font-size:15px">hedef yüz</text>`;
+  $('#ymSweep').innerHTML = w;
+  // MultiZone L blok
+  const M = iso(46, 134, 83);
+  let mz = '';
+  const T1 = TINT, T2 = 'color-mix(in srgb, var(--red) 16%, var(--bg))', T1b = TINT2, T2b = 'color-mix(in srgb, var(--red) 28%, var(--bg))';
+  mz += yuzIzgara(M, [0.8, 0.6, 0], [2.2, 0.6, 0], [2.2, 0.6, 1.2], [0.8, 0.6, 1.2], 5, 4, T1);
+  mz += yuzIzgara(M, [2.2, 0, 0], [2.2, 0.6, 0], [2.2, 0.6, 1.2], [2.2, 0, 1.2], 2, 4, T1b);
+  mz += yuzIzgara(M, [0, 0, 1.2], [2.2, 0, 1.2], [2.2, 0.6, 1.2], [0, 0.6, 1.2], 8, 2, T1);
+  mz += yuzIzgara(M, [0.8, 0.6, 0], [0.8, 1.6, 0], [0.8, 1.6, 1.2], [0.8, 0.6, 1.2], 3, 4, T2b);
+  mz += yuzIzgara(M, [0, 1.6, 0], [0.8, 1.6, 0], [0.8, 1.6, 1.2], [0, 1.6, 1.2], 3, 4, T2);
+  mz += yuzIzgara(M, [0, 0.6, 1.2], [0.8, 0.6, 1.2], [0.8, 1.6, 1.2], [0, 1.6, 1.2], 3, 3, T2);
+  const z1 = M(0, 0.6, 1.2), z2 = M(0.8, 0.6, 1.2);
+  mz += `<line x1="${z1[0]}" y1="${z1[1]}" x2="${z2[0]}" y2="${z2[1]}" style="stroke:var(--red);stroke-width:2.4"/>`;
+  $('#ymMZ').innerHTML = mz;
+  // Hex dominant: duzgun dortgen + gecis ucgenleri
+  const D = iso(46, 130, 70);
+  let hd = yuzIzgara(D, [0, 1.2, 0], [2.3, 1.2, 0], [2.3, 1.2, 1.3], [0, 1.2, 1.3], 7, 4, TINT);
+  hd += yuzIzgara(D, [2.3, 0, 0], [2.3, 1.2, 0], [2.3, 1.2, 1.3], [2.3, 0, 1.3], 4, 4, TINT2);
+  hd += yuzIzgara(D, [0, 0, 1.3], [2.3, 0, 1.3], [2.3, 1.2, 1.3], [0, 1.2, 1.3], 7, 4, 'color-mix(in srgb, var(--kob) 8%, var(--bg))');
+  for (const [i, j] of [[3, 1], [4, 1], [3, 2], [4, 2]]) {
+    const a = D(i * 2.3 / 7, j * 0.3, 1.3), b = D((i + 1) * 2.3 / 7, (j + 1) * 0.3, 1.3), c = D(i * 2.3 / 7, (j + 1) * 0.3, 1.3), d = D((i + 1) * 2.3 / 7, j * 0.3, 1.3);
+    hd += `<polygon points="${[a, d, b, c].map(pt).join(' ')}" style="fill:${TINT3};stroke:none"/><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" style="stroke:var(--mesh)"/><line x1="${c[0]}" y1="${c[1]}" x2="${d[0]}" y2="${d[1]}" style="stroke:var(--mesh)"/>`;
+  }
+  hd += yuzIzgara(D, [3 * 2.3 / 7, 0.3, 1.3], [5 * 2.3 / 7, 0.3, 1.3], [5 * 2.3 / 7, 0.9, 1.3], [3 * 2.3 / 7, 0.9, 1.3], 2, 2, 'transparent');
+  $('#ymHD').innerHTML = hd;
+  // Yuzey govdesi: yarim boru kabuk
+  const Y = iso(56, 198, 74);
+  let yz = '';
+  const n1 = 10, n2 = 7, R = 1, Lz = 2;
+  const nk = (i, j) => Y(R * Math.cos(Math.PI * i / n1), R * Math.sin(Math.PI * i / n1), j * Lz / n2);
+  const dis = []; for (let i = 0; i <= n1; i++) dis.push(nk(i, 0)); for (let i = n1; i >= 0; i--) dis.push(nk(i, n2));
+  yz += `<polygon points="${dis.map(pt).join(' ')}" style="fill:${TINT}"/>`;
+  let dd = '';
+  for (let i = 0; i <= n1; i++) dd += 'M' + pt(nk(i, 0)) + 'L' + pt(nk(i, n2));
+  for (let j = 0; j <= n2; j++) { dd += 'M' + pt(nk(0, j)); for (let i = 1; i <= n1; i++) dd += 'L' + pt(nk(i, j)); }
+  dd += 'M' + pt(nk(4, 3)) + 'L' + pt(nk(5, 4)) + 'M' + pt(nk(5, 3)) + 'L' + pt(nk(6, 4));
+  yz += `<path d="${dd}" style="fill:none;stroke:var(--mesh);stroke-width:1"/>`;
+  $('#ymYuzey').innerHTML = yz;
+
+  // Share topology
+  let sh = '';
+  const blok = (x, y, w, h, nx, ny, dolgu) => { let t = `<rect x="${x}" y="${y}" width="${w}" height="${h}" style="fill:${dolgu};stroke:var(--ink);stroke-width:1.6"/>`; let d = ''; for (let i = 1; i < nx; i++) d += `M${x + i * w / nx} ${y}V${y + h}`; for (let j = 1; j < ny; j++) d += `M${x} ${y + j * h / ny}H${x + w}`; return t + `<path d="${d}" style="stroke:var(--mesh);stroke-width:1;fill:none"/>`; };
+  sh += blok(20, 30, 110, 130, 4, 5, TINT) + blok(130, 30, 110, 130, 4, 5, TINT2);
+  for (let j = 0; j <= 5; j++) sh += `<circle cx="130" cy="${30 + j * 26}" r="5" class="kobf"/>`;
+  sh += blok(280, 30, 105, 130, 4, 5, TINT) + blok(395, 30, 105, 130, 3, 3, TINT2);
+  for (let j = 0; j <= 5; j++) sh += `<circle cx="385" cy="${30 + j * 26}" r="4.5" class="inkf"/>`;
+  for (let j = 0; j <= 3; j++) sh += `<circle cx="395" cy="${30 + j * 130 / 3}" r="4.5" class="redf"/>`;
+  sh += `<text x="130" y="188" text-anchor="middle" style="font-size:17px">Share Topology</text><text x="390" y="188" text-anchor="middle" style="font-size:17px">Kontak</text>`;
+  $('#share').innerHTML = sh;
+});
+
+/* ========== 9. Yerel kontrol cizimleri ========== */
+guvenli('yerel', () => {
+  // bias
+  const host = $('#biasFig'), sl = $('#biasF');
+  const ciz = () => {
+    const W = host.clientWidth, H = host.clientHeight;
+    if (!W) return;
+    const BF = +sl.value, n = 12, x0 = 16, L = W - 32, y = H / 2;
+    const g = BF === 1 ? 1 : Math.pow(BF, 1 / (n - 1));
+    const s0 = g === 1 ? 1 / n : (g - 1) / (Math.pow(g, n) - 1);
+    let x = 0, s = `<line x1="${x0}" y1="${y}" x2="${x0 + L}" y2="${y}" style="stroke:var(--kob);stroke-width:4"/>`;
+    for (let i = 0; i <= n; i++) {
+      s += `<line x1="${x0 + x * L}" y1="${y - 14}" x2="${x0 + x * L}" y2="${y + 14}" style="stroke:var(--ink);stroke-width:1.6"/><circle cx="${x0 + x * L}" cy="${y}" r="4.2" class="inkf"/>`;
+      x += s0 * Math.pow(g, i);
+    }
+    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`;
+    $('#biasFd').textContent = BF;
+    $('#biasMet').textContent = `100 mm kenar, 12 bölüm: en küçük eleman ${tr(100 * s0, 2)} mm, en büyük ${tr(100 * s0 * Math.pow(g, n - 1), 2)} mm.`;
+  };
+  sl.addEventListener('input', ciz);
+  const ro = new ResizeObserver(ciz);
+  ro.observe(host);
+  // mapped
+  let m = '';
+  const r = rasgele(5);
+  const serbest = (ox) => {
+    const g = [];
+    for (let j = 0; j <= 4; j++) { g.push([]); for (let i = 0; i <= 5; i++) { let x = ox + i * 22, y = 18 + j * 22; if (i % 5 && j % 4) { x += (r() - 0.5) * 12; y += (r() - 0.5) * 12; } g[j].push([x, y]); } }
+    let d = '';
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) { const a = g[j][i], b = g[j][i + 1], c = g[j + 1][i + 1], e = g[j + 1][i]; d += `M${pt(a)}L${pt(b)}L${pt(c)}L${pt(e)}Z`; if ((i + j) % 3 === 0) d += `M${pt(a)}L${pt(c)}`; }
+    return `<rect x="${ox}" y="18" width="110" height="88" style="fill:${TINT}"/><path d="${d}" style="fill:none;stroke:var(--mesh);stroke-width:1"/>`;
+  };
+  m += serbest(20);
+  let d2 = '';
+  for (let i = 0; i <= 5; i++) d2 += `M${170 + i * 22} 18V106`;
+  for (let j = 0; j <= 4; j++) d2 += `M170 ${18 + j * 22}H280`;
+  m += `<rect x="170" y="18" width="110" height="88" style="fill:${TINT2}"/><path d="${d2}" style="fill:none;stroke:var(--mesh);stroke-width:1"/>`;
+  m += `<text x="75" y="130" text-anchor="middle" style="font-size:15px">serbest</text><text x="225" y="130" text-anchor="middle" style="font-size:15px">mapped</text>`;
+  $('#ykMap').innerHTML = m;
+  // inflation
+  let f = '<rect x="10" y="100" width="280" height="10" style="fill:var(--ink)"/>';
+  let yk = 100, t = 3, dd = '';
+  for (let k = 0; k < 8; k++) { yk -= t; dd += `M10 ${yk}H290`; t *= 1.3; }
+  for (let i = 0; i <= 14; i++) dd += `M${10 + i * 20} 100V${yk}`;
+  const ust = yk;
+  for (let i = 0; i < 14; i++) dd += `M${10 + i * 20} ${ust}L${20 + i * 20} ${ust - 22}L${30 + i * 20} ${ust}`;
+  dd += `M10 ${ust - 22}H290M10 ${ust}V${ust - 22}M290 ${ust}V${ust - 22}`;
+  f += `<rect x="10" y="${ust}" width="280" height="${100 - ust}" style="fill:${TINT2}"/><rect x="10" y="${ust - 22}" width="280" height="22" style="fill:${TINT}"/><path d="${dd}" style="fill:none;stroke:var(--mesh);stroke-width:.9"/>`;
+  f += `<text x="150" y="130" text-anchor="middle" style="font-size:15px">duvar</text>`;
+  $('#ykInf').innerHTML = f;
+  // virtual topology
+  let v = '';
+  v += `<rect x="20" y="18" width="110" height="88" style="fill:${TINT}"/>`;
+  let a1 = '';
+  for (let i = 0; i <= 5; i++) a1 += `M${20 + i * 22} 18V58M${20 + i * 22} 66V106`;
+  for (const y of [18, 38, 58, 66, 86, 106]) a1 += `M20 ${y}H130`;
+  for (let i = 0; i < 22; i++) a1 += `M${20 + i * 5} 58V66L${25 + i * 5} 58`;
+  v += `<rect x="20" y="58" width="110" height="8" style="fill:${TINT3}"/><path d="${a1}" style="fill:none;stroke:var(--mesh);stroke-width:.9"/>`;
+  let a2 = '';
+  for (let i = 0; i <= 5; i++) a2 += `M${170 + i * 22} 18V106`;
+  for (let j = 0; j <= 4; j++) a2 += `M170 ${18 + j * 22}H280`;
+  v += `<rect x="170" y="18" width="110" height="88" style="fill:${TINT}"/><path d="M170 58H280M170 66H280" style="stroke:var(--red);stroke-width:1.2;opacity:.6" stroke-dasharray="3 3"/><path d="${a2}" style="fill:none;stroke:var(--mesh);stroke-width:1"/>`;
+  v += `<text x="75" y="130" text-anchor="middle" style="font-size:15px">önce</text><text x="225" y="130" text-anchor="middle" style="font-size:15px">sonra</text>`;
+  $('#ykVT').innerHTML = v;
+});
+
+/* ========== Genel ayarlar: egrilik ve yakinlik semasi ========== */
+guvenli('ayarSekil', () => {
+  const host = $('#ayarSekil');
+  if (!host) return;
+  let s = '';
+  const halka = (cx, cy, n) => {
+    const R = [30, 44, 62];
+    const P = (r, i) => [cx + r * Math.cos(2 * Math.PI * i / n + Math.PI / n), cy + r * Math.sin(2 * Math.PI * i / n + Math.PI / n)];
+    const poly = (r) => Array.from({ length: n }, (_, i) => pt(P(r, i))).join(' ');
+    let d = '';
+    for (let i = 0; i < n; i++) d += 'M' + pt(P(R[0], i)) + 'L' + pt(P(R[2], i));
+    return `<polygon points="${poly(R[2])}" style="fill:${TINT};stroke:var(--mesh);stroke-width:1.2"/><polygon points="${poly(R[1])}" style="fill:none;stroke:var(--mesh);stroke-width:1.2"/><path d="${d}" style="stroke:var(--mesh);stroke-width:1.2"/><polygon points="${poly(R[0])}" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.6"/><circle cx="${cx}" cy="${cy}" r="${R[0]}" style="fill:none;stroke:var(--red);stroke-width:1.6" stroke-dasharray="4 3"/>`;
+  };
+  const duvar = (x0, y0, n) => {
+    const L = 210, t = 36, h = t / n, nx = Math.round(L / (h * 1.15)), dx = L / nx;
+    let d = '';
+    for (let i = 0; i <= nx; i++) d += `M${x0 + i * dx} ${y0}V${y0 + t}`;
+    for (let j = 0; j <= n; j++) d += `M${x0} ${y0 + j * h}H${x0 + L}`;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < n; j++) d += (i + j) % 2 ? `M${x0 + i * dx} ${y0 + j * h}L${x0 + (i + 1) * dx} ${y0 + (j + 1) * h}` : `M${x0 + i * dx} ${y0 + (j + 1) * h}L${x0 + (i + 1) * dx} ${y0 + j * h}`;
+    return `<rect x="${x0}" y="${y0}" width="${L}" height="${t}" style="fill:${TINT}"/><path d="${d}" style="fill:none;stroke:var(--mesh);stroke-width:1.1"/><rect x="${x0}" y="${y0}" width="${L}" height="${t}" style="fill:none;stroke:var(--ink);stroke-width:1.6"/>`;
+  };
+  s += halka(130, 78, 8) + halka(390, 78, 24);
+  s += '<text x="130" y="168" text-anchor="middle" style="font-size:19px">Span Angle Center: Coarse</text><text x="390" y="168" text-anchor="middle" style="font-size:19px">Fine</text>';
+  s += duvar(25, 206, 1) + duvar(285, 206, 3);
+  s += '<text x="130" y="268" text-anchor="middle" style="font-size:19px">Capture Proximity: No</text><text x="390" y="268" text-anchor="middle" style="font-size:19px">Yes</text>';
+  host.innerHTML = s;
+});
+
+/* ========== 10. Kalite olcutleri ========== */
+guvenli('olcut', () => {
+  const poly = (p, iyi) => `<polygon points="${p.map(pt).join(' ')}" style="fill:${iyi ? TINT : TINT3};stroke:${iyi ? 'var(--kob)' : 'var(--red)'};stroke-width:2.4;stroke-linejoin:round"/>` + p.map((q) => `<circle cx="${q[0]}" cy="${q[1]}" r="3.8" class="inkf"/>`).join('');
+  const et = '<text x="70" y="116" text-anchor="middle" style="font-size:15px">iyi</text><text x="228" y="116" text-anchor="middle" style="font-size:15px">kötü</text>';
+  const kare = poly([[35, 22], [105, 22], [105, 92], [35, 92]], true);
+  const bez = (a, mm, b) => { const c = [2 * mm[0] - (a[0] + b[0]) / 2, 2 * mm[1] - (a[1] + b[1]) / 2]; return `Q${pt(c)} ${pt(b)}`; };
+  const OLC = [
+    { ad: 'Element Quality', ar: '0 ile 1 arası, 1 ideal', svg: kare + poly([[165, 62], [292, 50], [288, 62], [170, 72]], false), p: `Eleman hacminin (2B'de alanının) kenar uzunluklarına oranından türetilen bileşik ölçüt. 1 mükemmel küp ya da kare, 0 hacmi sıfır eleman demektir. Mechanical'da ilk bakılacak ölçüt budur.`, s: `Kaba kural: ortalama 0,7 ve üstü iyi bir işarettir; kritik bölgede 0,1-0,2'nin altında kalan elemanları tek tek inceleyin.` },
+    { ad: 'Aspect Ratio', ar: '1 ideal', svg: kare + poly([[160, 46], [296, 46], [296, 70], [160, 70]], false), p: `Elemanın en uzun ve en kısa boyutu arasındaki orana dayanır. Uzamış eleman, uzun yönündeki değişimi kaba çözer.`, s: `MAPDL 2022 R1 şekil denetimi 20'nin üstünde uyarı verir. Gerilmenin okunduğu bölgede 3-5'in altında kalmaya çalışın. CFD sınır katmanında yüzlerce olması normaldir.` },
+    { ad: 'Skewness', ar: '0 ideal, 1 tamamen basık', svg: poly([[30, 92], [110, 92], [70, 23]], true) + poly([[165, 92], [292, 92], [236, 78]], false), p: `Elemanın aynı büyüklükteki ideal (eşkenar) elemandan ne kadar saptığını ölçer. Daha çok CFD'de kullanılır.`, s: `Fluent için en büyük değerin 0,95'in altında kalması beklenir. Aşağıdaki spektruma bakın.` },
+    { ad: 'Jacobian Ratio', ar: '1 ideal, negatif ise eleman ters', svg: (() => { const a = [35, 92], b = [105, 92], c = [105, 22], d = [35, 22]; let s = `<path d="M${pt(a)}L${pt(b)}L${pt(c)}L${pt(d)}Z" style="fill:${TINT};stroke:var(--kob);stroke-width:2.4"/>`; [a, b, c, d].forEach((q) => { s += `<circle cx="${q[0]}" cy="${q[1]}" r="3.8" class="inkf"/>`; }); [[70, 92], [105, 57], [70, 22], [35, 57]].forEach((q) => { s += `<circle cx="${q[0]}" cy="${q[1]}" r="3.6" style="fill:var(--bg);stroke:var(--kob);stroke-width:2"/>`; }); const A = [192, 92], B = [262, 92], C = [262, 22], D = [192, 22], Mt = [227, 64]; s += `<path d="M${pt(A)}L${pt(B)}L${pt(C)}${bez(C, Mt, D)}L${pt(A)}Z" style="fill:${TINT3};stroke:var(--red);stroke-width:2.4"/>`; [A, B, C, D].forEach((q) => { s += `<circle cx="${q[0]}" cy="${q[1]}" r="3.8" class="inkf"/>`; }); [[227, 92], [262, 57], Mt, [192, 57]].forEach((q) => { s += `<circle cx="${q[0]}" cy="${q[1]}" r="3.6" style="fill:var(--bg);stroke:var(--red);stroke-width:2"/>`; }); return s; })(), p: `Elemanın gerçek şeklini ideal referans şekline eşleyen dönüşümün eleman içinde ne kadar değiştiğini ölçer. Kuadratik elemanda kenar ortası düğümü yerinden kayınca büyür; çizimdeki kötü elemanın üst kenarı içeri çökmüş.`, s: `MAPDL 2022 R1 varsayılanı: 30'da uyarı, 1000'de hata. Negatif Jacobian, elemanın içinin dışına döndüğünü gösterir ve çözülemez.` },
+    { ad: 'Warping Factor', ar: '0 ideal', svg: poly([[30, 80], [80, 96], [112, 66], [62, 50]], true) + (() => { const p = [[170, 80], [220, 96], [252, 30], [202, 50]]; return poly(p, false) + `<path d="M${pt(p[0])}L${pt(p[2])}M${pt(p[1])}L${pt(p[3])}" style="stroke:var(--red);stroke-width:1.2" stroke-dasharray="4 3"/>`; })(), p: `Dörtgen bir yüzün düzlemsellikten sapması: dört köşe aynı düzlemde değilse yüz burulur. Kabuk elemanlarda ve hex yüzlerinde önemlidir.`, s: `MAPDL 2022 R1, SHELL181 için 1'de uyarı, 5'te hata verir.` },
+    { ad: 'Maximum Corner Angle', ar: 'küçük olması iyi', svg: kare + poly([[170, 90], [290, 90], [290, 40], [225, 62]], false), p: `Elemanın en büyük iç açısı. 180°'ye yaklaşan köşe, elemanı fiilen bir üçgene ya da çizgiye indirir. Kötü çizimdeki köşe yaklaşık 172°.`, s: `MAPDL 2022 R1 uyarı sınırı: üçgende ve kuadratik dörtgende 165°, lineer dörtgende 155°.` },
+    { ad: 'Orthogonal Quality', ar: '0 kötü, 1 ideal', svg: (() => { let s = `<rect x="22" y="32" width="48" height="56" style="fill:${TINT};stroke:var(--kob);stroke-width:2.2"/><rect x="70" y="32" width="48" height="56" style="fill:${TINT};stroke:var(--kob);stroke-width:2.2"/><circle cx="46" cy="60" r="4" class="inkf"/><circle cx="94" cy="60" r="4" class="inkf"/><line x1="46" y1="60" x2="94" y2="60" style="stroke:var(--ink);stroke-width:1.6" stroke-dasharray="4 3"/>`; s += `<polygon points="160,92 206,92 236,32 190,32" style="fill:${TINT3};stroke:var(--red);stroke-width:2.2"/><polygon points="206,92 252,92 252,54 236,32" style="fill:${TINT3};stroke:var(--red);stroke-width:2.2"/><circle cx="198" cy="62" r="4" class="inkf"/><circle cx="237" cy="70" r="4" class="inkf"/><line x1="198" y1="62" x2="237" y2="70" style="stroke:var(--ink);stroke-width:1.6" stroke-dasharray="4 3"/>`; return s; })(), p: `CFD ölçütü. Hücreler arasındaki yüzün normali ile iki hücre merkezini birleştiren doğrunun ne kadar hizalı olduğuna bakar. Hizalı değilse akı hesabı hata biriktirir.`, s: `Fluent'te en küçük değerin 0,1'in altına düşmemesi hedeflenir.` }
+  ];
+  $('#olcutler').innerHTML = OLC.map((o) => `<div class="kart"><svg viewBox="0 0 300 124" role="img" aria-label="${o.ad}: iyi ve kötü eleman">${o.svg}${et}</svg><h4>${o.ad}</h4><p class="el" style="margin-bottom:8px">${o.ar}</p><p>${o.p}</p><p class="el">${o.s}</p></div>`).join('') +
+    `<div class="kart ozet"><h4>Önce hangisine bakmalı?</h4><p>Yapısal analizde önce Element Quality histogramına, sonra Jacobian Ratio ve Aspect Ratio'ya bakın. Kabuk modelde Warping Factor da önemlidir. CFD'de Fluent mesh'i okurken en küçük Orthogonal Quality değerini raporlar ve bu değer belirleyicidir.</p><p>Kötü eleman sonucu okumadığınız bir köşedeyse genellikle sorun çıkarmaz. Gerilmenin okunduğu bölgede tek bir bozuk eleman bile sonucu değiştirebilir.</p></div>`;
+});
+
+/* ========== 11. Yakinsama tablosu ve hata grafigi ========== */
+guvenli('yakinsama', () => {
+  if (!V) return;
+  const A = V.A, q = A.tur.Q8;
+  const f1 = q[5].sx, f2 = q[4].sx, f3 = q[3].sx;
+  const p = Math.log((f3 - f2) / (f2 - f1)) / Math.log(2);
+  const ext = f1 + (f1 - f2) / (Math.pow(2, p) - 1);
+  $('#rich').innerHTML = `Eleman boyu her adımda yarıya inen üç sonuç f₁ (en ince), f₂ ve f₃ ise yakınsama mertebesi p = ln[(f₃ − f₂) / (f₂ − f₁)] / ln 2, eleman boyu sıfıra giderken beklenen değer de f₁ + (f₁ − f₂) / (2<sup>p</sup> − 1) olur. Levhanın Q8 sonuçlarıyla (${tr(f3, 2)}, ${tr(f2, 2)} ve ${tr(f1, 2)} MPa) p ≈ ${tr(p, 1)} ve kestirim ${tr(ext, 2)} MPa. En ince mesh bu değerin %${tr(Math.abs(f1 - ext) / ext * 100, 2)} yakınında. El hesabıyla kalan %${tr((ext - A.teori) / A.teori * 100, 1)} fark mesh'ten gelmiyor; Heywood bağıntısı da yaklaşık bir bağıntıdır.`;
+  const T = ['Q8', 'Q4', 'T6', 'T3'];
+  let h = '<thead><tr><th class="s">Delik kenarı eleman boyu (mm)</th><th class="s">Q8 düğüm</th><th class="s">Q8 SX (MPa)</th><th class="s">Q8 değişim (%)</th><th class="s">Q4 SX</th><th class="s">T6 SX</th><th class="s">T3 SX</th></tr></thead><tbody>';
+  A.h.forEach((hh, i) => {
+    const dg = i ? (q[i].sx - q[i - 1].sx) / q[i - 1].sx * 100 : null;
+    h += `<tr><td class="s">${hfmt(hh)}</td><td class="s">${trn(q[i].nn)}</td><td class="s"><b>${tr(q[i].sx, 1)}</b></td><td class="s">${dg == null ? '-' : (dg >= 0 ? '+' : '−') + tr(Math.abs(dg), 2)}</td>${T.slice(1).map((k) => `<td class="s">${tr(A.tur[k][i].sx, 1)}</td>`).join('')}</tr>`;
+  });
+  $('#yTab').innerHTML = h + '</tbody>';
+  grafik($('#hGraf'), () => ({
+    xlog: true, x0: 20, x1: 0.4, xt: A.h, xf: hfmt, xAd: 'Delik kenarındaki eleman boyu (mm)',
+    ylog: true, y0: 0.004, y1: 70, yt: [0.01, 0.1, 1, 10], yf: (v) => '%' + (v < 1 ? tr(v, v < 0.1 ? 2 : 1) : trn(v)), mr: 34, ml: 50,
+    s: T.map((k) => ({ ad: k, v: k === 'Q8' || k === 'T3', renk: k === 'T3' ? 'var(--red)' : 'var(--kob)', p: A.tur[k].map((m, i) => [A.h[i], Math.max(0.005, Math.abs(m.sx - ext) / ext * 100)]) }))
+  }));
+  // ortalamali / ortalamasiz
+  const t6 = A.tur.T6;
+  let o = '<div class="tablo" style="margin:0"><table><thead><tr><th class="s">Eleman boyu (mm)</th><th class="s">Elemanların değerleri</th><th class="s">Fark</th><th class="s">Ekrandaki ortalama</th></tr></thead><tbody>';
+  t6.forEach((m, i) => { const mn = Math.min(...m.ort), mx = Math.max(...m.ort); o += `<tr><td class="s">${hfmt(A.h[i])}</td><td class="s">${m.ort.map((x) => tr(x, 1)).join(' ve ')}</td><td class="s">${tr(mx - mn, 1)}</td><td class="s">${tr(m.sx, 1)}</td></tr>`; });
+  $('#ortTab').innerHTML = o + '</tbody></table></div><p class="kucuk" style="margin:8px 0 0">En kaba mesh\'te iki eleman aynı düğüm için 88 MPa farklı değer veriyor; en ince mesh\'te fark 0,4 MPa.</p>';
+});
+
+/* ========== 12. Tekillik: L braket ========== */
+guvenli('braket', () => {
+  if (!V) return;
+  const B = V.B;
+  const ESIK = [45, 90, 135, 180, 225, 270, 315, 360];
+  lejant($('#bLej'), ESIK, 'von Mises, MPa');
+  const st = { i: 3, gor: 'kose' };
+  const graf = grafik($('#bGraf'), () => ({
+    xlog: true, x0: 5, x1: 0.1, xt: B.h, xf: hfmt, xAd: 'Köşedeki eleman boyu (mm)',
+    y0: 250, y1: 1500, yt: [400, 800, 1200], yf: trn, mr: 92, ml: 48,
+    s: [{ ad: 'Keskin köşe', v: true, renk: 'var(--red)', p: B.tur.keskin.map((m, i) => [B.h[i], m.svm]) }, { ad: 'R5 radyus', v: true, renk: 'var(--kob)', p: B.tur.r5.map((m, i) => [B.h[i], m.svm]) }],
+    sec: st.i
+  }));
+  const sinir = { keskin: 'M0 0H100V-30H30V-100H0Z', r5: 'M0 0H100V-30H35A5 5 0 0 1 30 -35V-100H0Z' };
+  const ciz = () => {
+    const vb = st.gor === 'kose' ? '15 -49 34 34' : '-4 -104 108 108';
+    [['keskin', '#bF1'], ['r5', '#bF2']].forEach(([k, id]) => {
+      const m = B.tur[k][st.i];
+      const yay = k === 'r5' ? [{ cx: 35, cy: 35, r: 5, orta: -3 * Math.PI / 4 }] : null;
+      $(id).innerHTML = `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet">${meshYol(m, ESIK, yay)}<path d="${sinir[k]}" class="kenar"/></svg>`;
+    });
+    $('#bHd').textContent = hfmt(B.h[st.i]) + ' mm';
+    const a = B.tur.keskin[st.i], b = B.tur.r5[st.i];
+    $('#bCap').textContent = `Eleman boyu sağa doğru küçülüyor. Seçili mesh: keskin köşe ${trn(a.ne)} eleman, en büyük gerilme ${trn(Math.round(a.svm))} MPa; R5 radyus ${trn(b.ne)} eleman, ${trn(Math.round(b.svm))} MPa. Uç sehim ${tr(Math.abs(a.uy), 3)} ve ${tr(Math.abs(b.uy), 3)} mm.`;
+    graf();
+  };
+  $('#bH').addEventListener('input', (e) => { st.i = +e.target.value; ciz(); });
+  seg($('#bGor'), null, null, (v) => { st.gor = v; ciz(); });
+  ciz();
+});
+
+/* ========== 13. y+ hesabi ========== */
+guvenli('yplus', () => {
+  const AK = { hava: [1.204, 0.00001825], su: [998.2, 0.001002] };
+  const g = (id) => parseFloat(String($(id).value).replace(',', '.'));
+  const bicim = (m) => m >= 1 ? tr(m, 2) + ' m' : m >= 0.001 ? tr(m * 1000, m * 1000 >= 10 ? 1 : 2) + ' mm' : tr(m * 1e6, 1) + ' µm';
+  const hesap = () => {
+    const U = g('#yU'), L = g('#yL'), rho = g('#yRho'), mu = g('#yMu'), yp = g('#yYp'), N = Math.round(g('#yN')), gr = g('#yG');
+    const ok = [U, L, rho, mu, yp, N, gr].every((x) => isFinite(x) && x > 0) && gr >= 1;
+    if (!ok) { ['#yRe', '#yY1', '#yTop', '#yDel'].forEach((id) => { $(id).textContent = '-'; }); $('#yYorum').textContent = 'Bütün alanlara sıfırdan büyük bir sayı girin; büyüme oranı en az 1 olmalı.'; return; }
+    const Re = rho * U * L / mu;
+    const Cf = 0.026 / Math.pow(Re, 1 / 7);
+    const tw = 0.5 * Cf * rho * U * U;
+    const ut = Math.sqrt(tw / rho);
+    const y1 = yp * mu / (rho * ut);
+    const top = gr === 1 ? y1 * N : y1 * (Math.pow(gr, N) - 1) / (gr - 1);
+    const del = 0.37 * L / Math.pow(Re, 0.2);
+    $('#yRe').textContent = Re >= 1e6 ? tr(Re / 1e6, 2) + ' milyon' : trn(Math.round(Re));
+    $('#yY1').textContent = bicim(y1);
+    $('#yTop').textContent = bicim(top);
+    $('#yDel').textContent = bicim(del);
+    let y = top < del * 0.3 ? 'Katmanlar sınır tabakasının küçük bir kısmını kaplıyor; katman sayısını artırmayı düşünün.' : top > del * 1.5 ? 'Katmanlar sınır tabakasından kalın; katman sayısını ya da büyüme oranını azaltabilirsiniz.' : 'Katmanların toplam kalınlığı sınır tabakasıyla uyumlu görünüyor.';
+    if (Re < 5e5) y = 'Reynolds sayısı düz levhada türbülans geçişinin altında; bu bağıntılar türbülanslı akış içindir. ' + y;
+    $('#yYorum').textContent = y;
+  };
+  seg($('#yAkis'), null, null, (v) => { $('#yRho').value = AK[v][0]; $('#yMu').value = AK[v][1]; hesap(); });
+  ['#yU', '#yL', '#yRho', '#yMu', '#yYp', '#yN', '#yG'].forEach((id) => $(id).addEventListener('input', hesap));
+  hesap();
+});
+
+/* ========== 14. Kopyala ========== */
+guvenli('kopya', () => {
+  document.querySelectorAll('.kopya').forEach((b) => b.addEventListener('click', () => {
+    const el = document.getElementById(b.dataset.k);
+    const yaz = (t) => { b.textContent = t; setTimeout(() => { b.textContent = 'Kopyala'; }, 2200); };
+    const sec = () => { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); yaz('Seçildi, Ctrl+C'); };
+    try { navigator.clipboard.writeText(el.innerText).then(() => yaz('Kopyalandı'), sec); } catch (e) { sec(); }
+  }));
+});
+
+/* ========== 15. Kontrol listesi ========== */
+guvenli('liste', () => {
+  const kutular = [...document.querySelectorAll('.liste input[type=checkbox]')];
+  let kayit = {};
+  try { kayit = JSON.parse(localStorage.getItem('meshRehberListe') || '{}'); } catch (e) { kayit = {}; }
+  const guncel = () => {
+    const n = kutular.filter((k) => k.checked).length;
+    $('#ilerT').textContent = `${n} / ${kutular.length} tamam`;
+    $('#ilerB').style.width = (n / kutular.length * 100) + '%';
+  };
+  kutular.forEach((k) => {
+    k.checked = !!kayit[k.dataset.id];
+    k.addEventListener('change', () => { kayit[k.dataset.id] = k.checked; try { localStorage.setItem('meshRehberListe', JSON.stringify(kayit)); } catch (e) { /* yok */ } guncel(); });
+  });
+  $('#listeSil').addEventListener('click', () => { kayit = {}; kutular.forEach((k) => { k.checked = false; }); try { localStorage.removeItem('meshRehberListe'); } catch (e) { /* yok */ } guncel(); });
+  guncel();
+});
+
+/* ========== 16. Sinav ========== */
+guvenli('sinav', () => {
+  const S = [
+    [`Delikli bir levhada delik kenarındaki gerilmeyi bulacaksınız. Mesh'i nerede inceltirsiniz?`, ['Bütün levhada eşit olarak', 'Delik çevresinde, uzak bölgeyi kaba bırakarak', 'Yükün uygulandığı uçta', 'Mesnetlerin yanında'], 1, `Gerilme delik kenarında yığılır ve orada hızla değişir. Uzak bölgede neredeyse düzgündür; orayı inceltmek yalnız süre harcar.`],
+    [`Kalınlığı 2 mm, eni ve boyu 500 mm olan sac bir panel için hangi gövde türü uygun?`, ['Katı, kalınlık boyunca tek lineer eleman', 'Kabuk (yüzey gövdesi)', 'Kiriş', 'Katı, Hex Dominant'], 1, `Kalınlık öteki boyutların 1/250'si. Kabuk eleman eğilmeyi kendi formülünde taşır. Katı modelde kalınlık boyunca birkaç eleman gerekir ve eleman sayısı çok büyür; tek lineer katı eleman ise kilitlenir.`],
+    [`Keskin bir iç köşede mesh'i iki kez incelttiniz, gerilme 410, 520 ve 680 MPa çıktı. Ne oluyor?`, [`Mesh yakınsıyor, 680 MPa doğru değer`, 'Tekillik var; o noktanın değeri yakınsamaz', 'Malzeme yanlış girilmiş', 'Kalite düşük, Smoothing artırılmalı'], 1, `Keskin iç köşede teorik gerilme sonsuzdur. L braket deneyinde gerilme 335 MPa'dan 1417 MPa'ya çıktı ve durmadı. Radyus ekleyin ya da köşeden uzakta okuyun.`],
+    [`Gerilme raporlayacağınız bir katı modelde hangi eleman sorun çıkarır?`, ['10 düğümlü kuadratik tetrahedron (SOLID187)', '20 düğümlü kuadratik hexahedron (SOLID186)', '4 düğümlü lineer tetrahedron', 'Sweep ile oluşmuş kuadratik wedge'], 2, `Lineer tetrahedronda gerinim eleman içinde sabittir ve eleman eğilmede aşırı rijittir. Kiriş deneyinde benzer 2B eleman (lineer üçgen) tek katmanla sehimin %23'ünü, gerilmenin %9'unu buldu.`],
+    [`Sweep yönteminin çalışması için gövdede ne gerekir?`, ['Yalnız düz yüzlerden oluşması', 'Kaynak yüzden hedef yüze kadar kesit topolojisinin değişmemesi', 'Tek malzemeden olması', `Element Order'ın lineer olması`], 1, `Sweep kaynak yüzün mesh'ini gövde boyunca kopyalar. Kesit bir yerde dallanıyor ya da delik ekleniyorsa desen kopyalanamaz. Show, Sweepable Bodies ile kontrol edin.`],
+    [`Fluent'e gidecek bir mesh'te en büyük skewness 0,97 çıktı. Ne yaparsınız?`, ['Sorun yok, 1\'in altında', `O elemanları bulup düzeltirim; 0,95'in üstü kötü sayılır`, `Element Order'ı kuadratik yaparım`, `Inflation'ı kapatırım`], 1, `0,95-0,97 aralığı spektrumda "kötü" sayılır ve çözümün ıraksamasına yol açabilir. Histogramdan elemanları bulun, sebebi çoğu zaman geometridir.`],
+    [`Explicit bir çarpma analizinde tek bir 0,05 mm'lik eleman kaldı, gerisi 2 mm. Ne olur?`, ['Hiçbir şey, tek eleman önemsiz', 'Zaman adımı o elemana göre küçülür, çözüm kabaca 40 kat uzar', 'Sonuç daha doğru olur', 'Çözücü o elemanı yok sayar'], 1, `Explicit çözümde kararlı zaman adımı en küçük eleman boyuyla orantılıdır. 2 mm yerine 0,05 mm adımı 40 kat küçültür.`],
+    [`3B bir modelde her yerde eleman boyunu yarıya indirirseniz eleman sayısı kabaca kaç katına çıkar?`, ['2', '4', '8', '16'], 2, `Üç yönün her birinde eleman sayısı ikiye katlanır: 2 × 2 × 2 = 8. Çözüm süresi bundan da hızlı artabilir.`],
+    [`Edge Sizing'de Behavior: Soft ne anlama gelir?`, ['Verilen boy kesin uygulanır', 'Verilen boy üst sınırdır; eğrilik ve yakınlık ayarları elemanı daha da küçültebilir', 'Kenar mesh\'lenmez', 'Kenar düğümleri paylaşılmaz'], 1, `Soft bir üst sınırdır. Kesin bölüm sayısı istiyorsanız (sweep, mapped) Hard kullanın; Hard komşu bölgelerle uyuşmazlık yaratabilir.`],
+    [`k-ω SST modeliyle duvara kadar çözmek istiyorsunuz. İlk katmanı hangi y+ değerine göre seçersiniz?`, ['y+ ≈ 1', 'y+ ≈ 30-300', 'y+ ≈ 1000', 'y+ önemli değil'], 0, `Duvara kadar çözen modeller viskoz alt tabakayı da mesh'ler; ilk hücre y+ ≈ 1 civarında olmalı. 30-300 aralığı duvar fonksiyonlu modeller içindir.`]
+  ];
+  const host = $('#quiz');
+  host.innerHTML = S.map(([s, sec, d, a], i) => `<div class="q" data-d="${d}"><p class="s">${i + 1}. ${s}</p><div class="sec">${sec.map((x, j) => `<button type="button" data-j="${j}">${x}</button>`).join('')}</div><p class="ac"><b>Neden:</b> ${a}</p></div>`).join('');
+  let dogru = 0;
+  host.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-j]');
+    if (!b) return;
+    const q = b.closest('.q');
+    if (q.classList.contains('cozuldu')) return;
+    const d = +q.dataset.d, j = +b.dataset.j;
+    q.classList.add('cozuldu');
+    q.querySelectorAll('button').forEach((x) => { if (+x.dataset.j === d) x.classList.add('d'); });
+    if (j === d) dogru++; else b.classList.add('y');
+    $('#qSkor').textContent = `${dogru} / ${S.length} doğru`;
+  });
+});
+
+/* ========== 17. Sozluk ========== */
+guvenli('sozluk', () => {
+  const S = [
+    ['Mesh (ağ)', 'mesh', `Parçayı kaplayan elemanların ve düğümlerin bütünü.`],
+    ['Düğüm', 'node', `Elemanların köşelerinde (kuadratik elemanda kenar ortalarında da) bulunan, bilinmeyenlerin hesaplandığı nokta.`],
+    ['Eleman', 'element', `Mesh'in basit şekilli yapı taşı: üçgen, dörtgen, tetrahedron, hexahedron.`],
+    ['Serbestlik derecesi', 'DOF', `Bir düğümde hesaplanan bağımsız bilinmeyen. 3B katı elemanda düğüm başına üç yer değiştirme.`],
+    ['Şekil fonksiyonu', 'shape function', `Eleman içindeki değeri düğüm değerlerinden hesaplayan ara değer fonksiyonu. Lineer elemanda doğrusal, kuadratik elemanda paraboliktir.`],
+    ['Lineer eleman', 'linear element', `Yalnız köşe düğümleri olan eleman. Kenarları düz kalır; eğilmede kilitlenmeye yatkındır.`],
+    ['Kuadratik eleman', 'quadratic element', `Kenar ortası düğümleri de olan eleman. Kenarları eğrilebilir, gerilmeyi daha doğru verir.`],
+    ['Kenar ortası düğümü', 'midside node', `Kuadratik elemanda her kenarın ortasına eklenen düğüm.`],
+    ['Tetrahedron', 'tet', `Dört üçgen yüzlü 3B eleman. Her geometriye otomatik oturur.`],
+    ['Hexahedron', 'hex, brick', `Altı dörtgen yüzlü 3B eleman. Verimli ama düzgün geometri ister.`],
+    ['Wedge, prizma', 'wedge, prism', `İki üçgen ve üç dörtgen yüzlü eleman. Sweep ve inflation'da çıkar.`],
+    ['Piramit', 'pyramid', `Kare tabanlı geçiş elemanı; hex ile tetrahedronu bağlar.`],
+    ['Kabuk', 'shell', `Orta yüzeyle modellenen, kalınlığı özellik olarak giren ince cidar elemanı.`],
+    ['Kiriş', 'beam', `Çizgiyle modellenen, kesiti özellik olarak giren uzun profil elemanı.`],
+    ['Kayma kilitlenmesi', 'shear locking', `Lineer elemanın eğilmede sahte kayma göstererek aşırı rijit davranması.`],
+    ['Uyumlu mesh', 'conformal mesh', `Komşu gövdelerin ortak yüzde aynı düğümleri paylaştığı mesh.`],
+    ['Share Topology', 'shared topology', `SpaceClaim ve DesignModeler'da gövdelerin ortak yüzlerini paylaştırarak uyumlu mesh sağlayan ayar.`],
+    ['Sweep', 'sweep', `Kaynak yüz mesh'ini gövde boyunca hedef yüze kadar kopyalayan hex ve wedge yöntemi.`],
+    ['MultiZone', 'MultiZone', `Gövdeyi kendisi bölgelere ayırıp hex atmaya çalışan yöntem.`],
+    ['Patch Conforming', 'patch conforming', `Önce yüzeyleri sonra hacmi mesh'leyen, bütün yüz ve kenarları koruyan tetrahedron yöntemi.`],
+    ['Patch Independent', 'patch independent', `Önce hacmi mesh'leyen, küçük yüz ve kenarları yok sayabilen tetrahedron yöntemi.`],
+    ['Mapped mesh', 'mapped mesh', `Düzenli satır ve sütunlardan oluşan dörtgen ya da hex mesh.`],
+    ['Serbest mesh', 'free mesh', `Düzen aramadan geometriye oturtulan mesh.`],
+    ['Inflation', 'inflation', `Duvara dik, ince eleman katmanları. CFD'de sınır tabakası için.`],
+    ['y+', 'y plus', `Duvardan ilk hücre merkezine olan uzaklığın boyutsuz hâli. Türbülans modeline göre hedeflenir.`],
+    ['Sizing', 'sizing', `Gövde, yüz, kenar ya da noktaya verilen yerel eleman boyu.`],
+    ['Sphere of Influence', 'sphere of influence', `Bir koordinat sistemi çevresindeki küre içinde eleman boyunu küçülten yerel ayar.`],
+    ['Bias', 'bias', `Kenar boyunca elemanları bir uca doğru sıklaştırma; Bias Factor en büyük ve en küçük eleman oranıdır.`],
+    ['Soft, Hard', 'behavior', `Sizing'in üst sınır (Soft) ya da kesin değer (Hard) olarak uygulanması.`],
+    ['Defeaturing', 'defeaturing', `Küçük ve önemsiz geometrik detayları mesh için yok saymak ya da silmek.`],
+    ['Virtual Topology', 'virtual topology', `Küçük yüz ve kenarları CAD'e dokunmadan mesh için birleştirmek.`],
+    ['Pinch', 'pinch', `Kısa kenar ve dar şeritleri mesh sırasında düğümleri birleştirerek yok etmek.`],
+    ['Named Selection', 'named selection', `Adı verilmiş, tekrar kullanılabilen geometri ya da düğüm seçimi.`],
+    ['Physics Preference', 'physics preference', `Mesh varsayılanlarını analiz fiziğine (yapısal, CFD, explicit) göre ayarlayan genel ayar.`],
+    ['Resolution', 'resolution', `0 ile 7 arasında genel inceltme düğmesi.`],
+    ['Element Quality', 'element quality', `0 ile 1 arasında genel şekil kalitesi ölçütü; 1 ideal.`],
+    ['Aspect Ratio', 'aspect ratio', `Elemanın uzunluk-genişlik oranına dayanan ölçüt; 1 ideal.`],
+    ['Skewness', 'skewness', `Elemanın ideal şekilden sapması; 0 ideal, 1 basık.`],
+    ['Jacobian Ratio', 'Jacobian ratio', `Eleman eşlemesinin eleman içindeki değişimi; 1 ideal, negatif ters eleman.`],
+    ['Orthogonal Quality', 'orthogonal quality', `CFD'de yüz normali ile hücre merkezleri doğrusunun hizası; 1 ideal.`],
+    ['Warping Factor', 'warping factor', `Dörtgen yüzün düzlemsellikten sapması.`],
+    ['Mesh yakınsaması', 'mesh convergence', `Mesh inceltildikçe sonucun değişmez hâle gelmesi; bağımsızlık çalışması da denir.`],
+    ['Tekillik', 'singularity', `Teorik olarak sonsuz gerilmenin olduğu nokta; inceltildikçe değer büyümeye devam eder.`],
+    ['Saint-Venant ilkesi', `Saint-Venant's principle`, `Yerel bir yükün ya da düzensizliğin etkisinin uzakta sönmesi.`],
+    ['Ortalamalı gerilme', 'averaged stress', `Bir düğümü paylaşan elemanların o düğümdeki değerlerinin ortalaması; varsayılan kontur.`],
+    ['Richardson ekstrapolasyonu', 'Richardson extrapolation', `Üç mesh sonucundan eleman boyu sıfıra giderken beklenen değeri kestirme yöntemi.`],
+    ['Adaptif inceltme', 'adaptive refinement', `Programın hatanın büyük olduğu bölgeleri otomatik inceltip yeniden çözmesi.`],
+    ['Kararlı zaman adımı', 'stable time step', `Explicit çözümde en küçük elemana bağlı en büyük güvenli zaman adımı.`]
+  ];
+  const host = $('#soz'), ara = $('#sozAra');
+  const kucuk = (t) => t.toLocaleLowerCase('tr-TR');
+  const ciz = () => {
+    const q = kucuk(ara.value.trim());
+    const l = S.filter(([a, b, c]) => !q || kucuk(a + ' ' + b + ' ' + c).includes(q));
+    host.innerHTML = l.map(([a, b, c]) => `<div><dt>${a} <i>${b}</i></dt><dd>${c}</dd></div>`).join('');
+    $('#sozSay').textContent = l.length ? `${l.length} terim` : 'Bu aramaya uyan terim yok. Daha kısa bir sözcük deneyin.';
+  };
+  ara.addEventListener('input', ciz);
+  ciz();
+});
+}
+
+</script>
+<div class="mhd-foot"><span><span class="mhd-name">Muhammet Hanifi Dikici</span> <span class="mhd-mut">· Mühendislik Çalışma Notları</span></span><span class="mhd-mut"><a href="https://hanifidikici.github.io/">Tüm konular</a> · © 2026</span></div></body>
+</html>
